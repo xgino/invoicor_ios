@@ -236,6 +236,8 @@ struct BusinessWizard: View {
             await AuthManager.shared.refreshMe()
             
             await MainActor.run {
+                // "Let's create your first invoice" → open Create directly (I24)
+                AuthManager.shared.pendingFirstInvoice = true
                 // This triggers RootView to transition to MainTabView
                 AuthManager.shared.hasBusinessProfile = true
             }

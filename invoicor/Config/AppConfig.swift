@@ -35,6 +35,19 @@ enum AppConfig {
     }
     
     
+    // MARK: - Onboarding
+
+    /// Where the onboarding trial paywall appears for new users.
+    /// - beforeFirstInvoice: right after the business wizard (1.6.6 behaviour)
+    /// - afterFirstInvoice: after the user closes the create flow with their first invoice saved
+    /// Local constant in 1.6.7; comes from the onboarding config in 1.7.0.
+    enum PaywallPosition {
+        case beforeFirstInvoice
+        case afterFirstInvoice
+    }
+
+    static let onboardingPaywallPosition: PaywallPosition = .afterFirstInvoice
+
     // MARK: - Network Timeouts (used by APIClient)
 
     /// How long to wait for the server to start responding (seconds).

@@ -49,6 +49,10 @@ final class AuthManager {
     private(set) var meResponse: MeResponse?
     var hasBusinessProfile: Bool = false
 
+    /// One-shot signal: open CreateInvoiceScreen as soon as the main tabs appear.
+    /// Set at the end of onboarding ("Let's create your first invoice"), consumed by MainTabView.
+    var pendingFirstInvoice: Bool = false
+
     // MARK: Convenience Accessors
     var currentUser: User?           { meResponse?.user }
     var subscription: SubscriptionInfo? { meResponse?.subscription }
@@ -328,6 +332,7 @@ final class AuthManager {
         PostHogSDK.shared.reset()
         TokenStorage.clear()
         meResponse = nil
+        pendingFirstInvoice = false
         state = .unauthenticated
     }
 

@@ -7,6 +7,8 @@ import SwiftUI
 import Charts
 
 struct HomeScreen: View {
+    /// Opens the create flow (owned by MainTabView). Used by the empty-state CTA.
+    var onCreateInvoice: () -> Void = {}
     var auth = AuthManager.shared
     @State private var invoices: [Invoice] = []
     @State private var profiles: [BusinessProfile] = []
@@ -338,6 +340,7 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 headerSection
+                if hasLoadedOnce && invoices.isEmpty { firstInvoiceCard }
                 filterBar
                 statsRow
                 insightsRow
@@ -356,6 +359,23 @@ struct HomeScreen: View {
             Task { await loadData() }
         }
         .refreshable { await loadData() }
+    }
+
+    // MARK: - First Invoice CTA
+
+    /// Brand-new user: one clear next step at the top instead of an empty dashboard (I24).
+    private var firstInvoiceCard: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(.tint)
+            Text("No invoices yet").font(.headline)
+            Text("Your first one takes about a minute.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            ButtonPrimary(title: "Create your first invoice") { onCreateInvoice() }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(20)
+        .background(Color(.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 
     // MARK: - Header

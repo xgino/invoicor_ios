@@ -31,10 +31,14 @@ struct RootView: View {
                     if !auth.hasBusinessProfile {
                         BusinessWizard()
                             .transition(.opacity)
-                    } else if !trialOfferSeen && !UserDefaults.standard.bool(forKey: "seen_trial_offer") {
+                    } else if AppConfig.onboardingPaywallPosition == .beforeFirstInvoice
+                                && !trialOfferSeen
+                                && !UserDefaults.standard.bool(forKey: "seen_trial_offer") {
                         OnboardingPaywallFlow(onFinish: {
                             UserDefaults.standard.set(true, forKey: "seen_trial_offer")
                             trialOfferSeen = true
+                            // "Send my first invoice" → open Create directly (I24)
+                            auth.pendingFirstInvoice = true
                         })
                         .transition(.opacity)
                     } else {
@@ -75,13 +79,15 @@ struct RootView: View {
 // MARK: - Main Tab Bar
 
 struct MainTabView: View {
+    var auth = AuthManager.shared
     @State private var selectedTab = 0
     @State private var showCreate = false
     @State private var showReviewGate = false
+    @State private var showTrialOffer = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HomeScreen() }
+            NavigationStack { HomeScreen(onCreateInvoice: { showCreate = true }) }
                 .tabItem { Image(systemName: "house.fill"); Text("Home") }
                 .tag(0)
 
@@ -107,9 +113,19 @@ struct MainTabView: View {
                 showCreate = true
             }
         }
-        .fullScreenCover(isPresented: $showCreate) {
+        .fullScreenCover(isPresented: $showCreate, onDismiss: {
+            Task { await handleCreateDismissed() }
+        }) {
             CreateInvoiceScreen(isPresented: $showCreate)
         }
+        .fullScreenCover(isPresented: $showTrialOffer) {
+            OnboardingPaywallFlow(afterFirstInvoice: true, onFinish: {
+                UserDefaults.standard.set(true, forKey: "seen_trial_offer")
+                showTrialOffer = false
+            })
+        }
+        .onAppear { openPendingFirstInvoice() }
+        .onChange(of: auth.pendingFirstInvoice) { _, _ in openPendingFirstInvoice() }
         .onReceive(NotificationCenter.default.publisher(
             for: .showReviewGate
         )) { _ in
@@ -119,10 +135,31 @@ struct MainTabView: View {
             ReviewGateSheet()
         }
     }
+
+    /// End of onboarding → go straight into the create form instead of the empty dashboard.
+    private func openPendingFirstInvoice() {
+        guard auth.pendingFirstInvoice else { return }
+        auth.pendingFirstInvoice = false
+        showCreate = true
+    }
+
+    /// After the create flow closes: refresh usage, and with `afterFirstInvoice`
+    /// show the trial offer once the user has at least one saved invoice.
+    private func handleCreateDismissed() async {
+        await auth.refreshMe()
+        guard AppConfig.onboardingPaywallPosition == .afterFirstInvoice,
+              !UserDefaults.standard.bool(forKey: "seen_trial_offer"),
+              !auth.isPaid,
+              (auth.usage?.invoicesTotal ?? 0) > 0 else { return }
+        showTrialOffer = true
+    }
 }
 
 // Onboarding Paywall Flow
 private struct OnboardingPaywallFlow: View {
+    /// true = shown after the first invoice; closing goes straight back to the app
+    /// (the "3 invoices on us / Send my first invoice" screen only makes sense before it).
+    var afterFirstInvoice: Bool = false
     let onFinish: () -> Void
     @State private var paywallDismissed = false
     @State private var offering: Offering? = nil
@@ -165,7 +202,10 @@ private struct OnboardingPaywallFlow: View {
                         onFinish()
                     }
                     .overlay(alignment: .topTrailing) {
-                        Button { withAnimation { paywallDismissed = true } } label: {
+                        Button {
+                            if afterFirstInvoice { onFinish() }
+                            else { withAnimation { paywallDismissed = true } }
+                        } label: {
                             Image(systemName: "xmark")
                                 .font(.body.weight(.bold))
                                 .foregroundStyle(.secondary)
