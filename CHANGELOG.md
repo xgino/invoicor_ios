@@ -30,6 +30,18 @@ When you ship:
   - The empty dashboard gets a "Create your first invoice" card.
   - _Status: built, not yet tested._
 
+### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
+**What's New (draft)**
+> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you.
+
+**Changes (internal)**
+- The onboarding is now drawn from the API (`GET /accounts/onboarding/flow/`). Steps, texts and order are edited in Django admin; the app shows one page per step. The old static 2-page onboarding is removed.
+- Built-in copy of config v1 is used when the API has no usable onboarding (offline, 404, timeout). Debug builds always use it unless `AppConfig.useLocalAPI` is on, so test runs don't count in the funnel.
+- Layout adapts to the content (big cards / list / 2-column grid). Single choice moves on by itself; segmented progress with "Step x of y"; swipe back and forward.
+- Category → trade sub-page, `{sub:…}` tokens with fallback text, shuffled options with "Something else" last.
+- The chosen template and sample items are saved for the first invoice (used in build step 4).
+- _Status: build steps 1–3 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
+
 ### Notes for App Review (only if needed)
 - None yet.
 

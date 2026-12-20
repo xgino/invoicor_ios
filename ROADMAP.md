@@ -74,12 +74,12 @@ Decisions: English first, tap-only (no keyboard), no time promises, soft paywall
 **Fallback:** when `/flow/` fails, the same renderer draws a **built-in copy of config v1** that lives in `OnboardingManager`. The old static screens go away completely; only one onboarding design is left to maintain.
 
 ### Build steps
-- [ ] 1. `OnboardingManager`: models + loader + built-in fallback config; check the decode against the local API
-- [ ] 2. `OnboardingFlow`: container + info page + choice page (adaptive density, auto-advance, segmented progress, swipe back/forward)
-- [ ] 3. Tokens, shuffle, sub-option page, Back that swaps the trade page; "x of y" counts the pages this user sees
+- [x] 1. `OnboardingManager`: models + loader + built-in fallback config _(2026-12-21; decode against the local API still to check in step 6)_
+- [x] 2. `OnboardingFlow`: container + info page + choice page (adaptive density, auto-advance, segmented progress, swipe back/forward)
+- [x] 3. Tokens, shuffle, sub-option page, Back that swaps the trade page; "x of y" counts the pages this user sees
 - [ ] 4. After sign-in: `/link/` → skip the wizard if a profile exists; prefill the first invoice; `paywall_position`
 - [ ] 5. Event queue (drops batches while `/events/` returns 404)
-- [ ] 6. Manual test against the local API (contract §10), including the fallback cases
+- [ ] 6. Manual test against the local API (contract §10), including the fallback cases. Set `AppConfig.useLocalAPI = true` (Debug only); `http://localhost` may need `NSAllowsLocalNetworking` in the Debug Info.plist
 - [ ] Dynamic Type + VoiceOver on both page types
 
 ### After the steps

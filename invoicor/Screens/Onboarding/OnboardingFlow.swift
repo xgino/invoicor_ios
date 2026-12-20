@@ -1,7 +1,17 @@
 // =================================================================
 // FILE: Screens/Onboarding/OnboardingFlow.swift
 // =================================================================
+// Dynamic onboarding: draws whatever steps OnboardingManager got from
+// GET /accounts/onboarding/flow/ (or the built-in copy). Nothing here
+// depends on step ids, texts or the number of steps.
+//
+// - Info pages: centered hero + the step's CTA button (swipe also works).
+// - Choice pages: layout adapts to the content (big cards / list / grid).
+//   Single choice moves on by itself; multi choice shows a Continue bar.
+// - Top: segmented progress ("Step x of y" counts the pages this user sees).
+
 import SwiftUI
+import UIKit
 
 // MARK: - Brand Colors
 private extension Color {
@@ -9,56 +19,545 @@ private extension Color {
     static let brandIndigo = Color(red: 0.35, green: 0.34, blue: 0.84)
 }
 
-// MARK: - Locale Currency Helper
-private struct LocaleInvoice {
-    static var currencyCode: String {
-        Locale.current.currency?.identifier ?? "USD"
+private let brandGradient = LinearGradient(
+    colors: [Color.brandBlue, Color.brandIndigo], startPoint: .leading, endPoint: .trailing
+)
+
+// MARK: - Flow Container
+
+struct OnboardingFlow: View {
+    private var ob = OnboardingManager.shared
+    @State private var showLogin = false
+    /// Edge the next page slides in from (trailing = forward, leading = back).
+    @State private var insertionEdge: Edge = .trailing
+
+    var body: some View {
+        ZStack {
+            AmbientBackground()
+
+            if ob.flow == nil {
+                ProgressView()
+            } else {
+                VStack(spacing: 0) {
+                    topBar
+                    ZStack {
+                        if let page = ob.currentPage {
+                            pageView(page)
+                                .id(page.id)
+                                .transition(.asymmetric(
+                                    insertion: .move(edge: insertionEdge).combined(with: .opacity),
+                                    removal: .move(edge: insertionEdge == .trailing ? .leading : .trailing)
+                                        .combined(with: .opacity)
+                                ))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .simultaneousGesture(swipeGesture)
+            }
+        }
+        .task { await ob.loadFlow() }
+        .sheet(isPresented: $showLogin) { LoginScreen() }
+        .sheet(isPresented: Binding(get: { ob.isFinished }, set: { ob.isFinished = $0 })) {
+            RegisterScreen()
+        }
     }
 
-    static func format(_ amount: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .currency
-        formatter.currencyCode = currencyCode
-        formatter.maximumFractionDigits = 2
-        formatter.minimumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: amount)) ?? "\(amount)"
+    // MARK: Top Bar
+
+    private var topBar: some View {
+        VStack(spacing: 10) {
+            HStack {
+                if ob.pageIndex > 0 {
+                    Button { goBack() } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 36, height: 36)
+                    }
+                    .accessibilityLabel("Back")
+                } else {
+                    Color.clear.frame(width: 36, height: 36)
+                }
+
+                Spacer()
+
+                if let page = ob.currentPage, !page.step.required {
+                    Button("Skip") { goSkip() }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                } else if ob.pageIndex == 0 {
+                    Button("Log in") { showLogin = true }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            ProgressSegments(count: ob.pages.count, current: ob.pageIndex)
+
+            Text("Step \(ob.pageIndex + 1) of \(ob.pages.count)")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .contentTransition(.numericText())
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
     }
 
-    static var sampleItems: [(String, String)] {
-        return [
-            ("Bathroom renovation", format(1850.00)),
-            ("Kitchen fitting", format(2400.00)),
-            ("Boiler service", format(350.00)),
-        ]
+    // MARK: Pages
+
+    @ViewBuilder
+    private func pageView(_ page: FlowPage) -> some View {
+        switch page.step.kind {
+        case .info:
+            InfoPageView(
+                title: ob.title(for: page),
+                bodyText: ob.body(for: page),
+                imageURL: page.step.imageUrl.flatMap(URL.init(string:)),
+                templateSlug: page.step.templatePreview ? (ob.chosenTemplateId ?? "classic") : nil,
+                showsLogo: ob.pageIndex == 0,
+                cta: page.step.cta ?? "Continue",
+                onContinue: goForward
+            )
+        case .singleChoice, .multiChoice:
+            ChoicePageView(
+                title: ob.title(for: page),
+                bodyText: ob.body(for: page),
+                options: ob.options(for: page),
+                layout: page.step.layout,
+                isMulti: page.step.kind == .multiChoice,
+                isSelected: { ob.isSelected($0, on: page) },
+                isDisabled: { ob.isDisabled($0, on: page) },
+                hasSubOptions: { !page.isSubPage && !$0.subOptions.isEmpty },
+                showsContinue: showsContinue(on: page),
+                canContinue: ob.canContinue(page),
+                cta: page.step.cta ?? "Continue",
+                onSelect: { option in select(option, on: page) },
+                onContinue: goForward
+            )
+        case .none:
+            EmptyView()  // unknown types are filtered out by the manager
+        }
     }
 
-    static var sampleTotal: String {
-        format(4600.00)
+    /// Multi choice: bar appears after the first pick. Single choice: only without auto-advance.
+    private func showsContinue(on page: FlowPage) -> Bool {
+        if page.step.kind == .multiChoice { return ob.selectionCount(on: page) > 0 }
+        return !page.step.autoAdvance && ob.canContinue(page)
+    }
+
+    // MARK: Navigation
+
+    private func select(_ option: FlowOption, on page: FlowPage) {
+        let autoAdvance = withAnimation(.snappy) { ob.select(option, on: page) }
+        guard autoAdvance else { return }
+        // Short pause so the user sees their choice highlighted before moving on.
+        Task {
+            try? await Task.sleep(for: .milliseconds(280))
+            if ob.currentPage?.id == page.id { goForward() }
+        }
+    }
+
+    private func goForward() {
+        navigate(edge: .trailing) { ob.advance() }
+    }
+
+    private func goSkip() {
+        navigate(edge: .trailing) { ob.skip() }
+    }
+
+    private func goBack() {
+        navigate(edge: .leading) { ob.back() }
+    }
+
+    /// Sets the slide direction first, then changes the page on the next run loop,
+    /// so the outgoing page picks up the new direction for its removal animation.
+    private func navigate(edge: Edge, _ change: @escaping () -> Void) {
+        insertionEdge = edge
+        Task { @MainActor in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.88)) { change() }
+        }
+    }
+
+    /// Swipe left = forward (only when the page allows it), swipe right = back.
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { value in
+                let dx = value.translation.width
+                guard abs(dx) > abs(value.translation.height) * 1.5 else { return }
+                if dx < -60, let page = ob.currentPage, ob.canContinue(page) {
+                    goForward()
+                } else if dx > 60, ob.pageIndex > 0 {
+                    goBack()
+                }
+            }
+    }
+}
+
+// MARK: - Progress Segments
+
+private struct ProgressSegments: View {
+    let count: Int
+    let current: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<max(count, 1), id: \.self) { i in
+                Capsule()
+                    .fill(i <= current
+                          ? AnyShapeStyle(brandGradient)
+                          : AnyShapeStyle(Color.primary.opacity(0.12)))
+                    .frame(height: 4)
+            }
+        }
+        .animation(.spring(response: 0.4), value: current)
+        .animation(.spring(response: 0.4), value: count)
+        .accessibilityElement()
+        .accessibilityLabel("Step \(current + 1) of \(count)")
+    }
+}
+
+// MARK: - Info Page
+
+private struct InfoPageView: View {
+    let title: String
+    let bodyText: String?
+    let imageURL: URL?
+    let templateSlug: String?
+    let showsLogo: Bool
+    let cta: String
+    let onContinue: () -> Void
+
+    @State private var appeared = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 20) {
+                    if let templateSlug {
+                        TemplatePreviewCard(slug: templateSlug)
+                    } else if let imageURL {
+                        AsyncImage(url: imageURL) { phase in
+                            if let image = phase.image {
+                                image.resizable().scaledToFit()
+                            }
+                            // Failed or loading: show the page without the image.
+                        }
+                        .frame(maxHeight: 220)
+                    } else if showsLogo {
+                        Image("AppLogo")
+                            .resizable().scaledToFit()
+                            .frame(width: 88, height: 88)
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
+                            .shadow(color: Color.brandBlue.opacity(0.25), radius: 16, y: 6)
+                    }
+
+                    Text(title)
+                        .font(.largeTitle.weight(.bold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if let bodyText {
+                        Text(bodyText)
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity)
+                .opacity(appeared ? 1 : 0)
+                .offset(y: appeared ? 0 : 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .defaultScrollAnchor(.center)
+
+            FlowCTA(title: cta, action: onContinue)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 24)
+        }
+        .onAppear { withAnimation(.spring(response: 0.6).delay(0.05)) { appeared = true } }
+    }
+}
+
+/// The chosen invoice template, rendered from the existing preview endpoint.
+private struct TemplatePreviewCard: View {
+    let slug: String
+    @State private var html: String?
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(.secondarySystemBackground))
+            if let html {
+                // TemplateThumbView scales for a 160 pt wide frame; enlarge afterwards.
+                TemplateThumbView(html: html)
+                    .frame(width: 160, height: 226)
+            } else {
+                ProgressView()
+            }
+        }
+        .frame(width: 160, height: 226)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .scaleEffect(1.3)
+        .frame(width: 208, height: 294)
+        .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+        .accessibilityLabel("Preview of your invoice template")
+        .task(id: slug) {
+            html = try? await APIClient.shared.requestRaw(
+                path: "/invoices/templates/\(slug)/preview/", auth: false
+            )
+        }
+    }
+}
+
+// MARK: - Choice Page
+
+private struct ChoicePageView: View {
+    let title: String
+    let bodyText: String?
+    let options: [FlowOption]
+    let layout: String?
+    let isMulti: Bool
+    let isSelected: (FlowOption) -> Bool
+    let isDisabled: (FlowOption) -> Bool
+    let hasSubOptions: (FlowOption) -> Bool
+    let showsContinue: Bool
+    let canContinue: Bool
+    let cta: String
+    let onSelect: (FlowOption) -> Void
+    let onContinue: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// How dense the options are drawn, decided by how much content there is.
+    private enum Density { case cards, list, grid }
+
+    private var density: Density {
+        if typeSize.isAccessibilitySize { return .list }        // big text: always rows
+        if layout == "grid" && options.count > 4 { return .grid }
+        if options.count <= 4 { return .cards }                  // few options: big and centered
+        return .list
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: density == .cards ? 28 : 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(title)
+                            .font(density == .cards ? .largeTitle.weight(.bold) : .title.weight(.bold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let bodyText {
+                            Text(bodyText)
+                                .font(.body)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    optionsView
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 20)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height,
+                       alignment: density == .cards ? .center : .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if showsContinue {
+                FlowCTA(title: cta, action: onContinue)
+                    .disabled(!canContinue)
+                    .opacity(canContinue ? 1 : 0.5)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 12)
+                    .background(.ultraThinMaterial)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: showsContinue)
+    }
+
+    @ViewBuilder
+    private var optionsView: some View {
+        switch density {
+        case .grid:
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+                      spacing: 12) {
+                ForEach(options) { option in optionButton(option, style: .grid) }
+            }
+        case .cards:
+            VStack(spacing: 14) {
+                ForEach(options) { option in optionButton(option, style: .card) }
+            }
+        case .list:
+            VStack(spacing: 10) {
+                ForEach(options) { option in optionButton(option, style: .row) }
+            }
+        }
+    }
+
+    private func optionButton(_ option: FlowOption, style: OptionButton.Style) -> some View {
+        OptionButton(
+            option: option,
+            style: style,
+            isSelected: isSelected(option),
+            isDisabled: isDisabled(option),
+            isMulti: isMulti,
+            hasSubOptions: hasSubOptions(option),
+            action: { onSelect(option) }
+        )
+    }
+}
+
+// MARK: - Option Button
+
+private struct OptionButton: View {
+    enum Style { case card, row, grid }
+
+    let option: FlowOption
+    let style: Style
+    let isSelected: Bool
+    let isDisabled: Bool
+    let isMulti: Bool
+    let hasSubOptions: Bool
+    let action: () -> Void
+
+    /// SF Symbol from the API, only if this iOS version knows it.
+    private var iconName: String? {
+        guard let icon = option.icon, UIImage(systemName: icon) != nil else { return nil }
+        return icon
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if style == .grid { gridContent } else { rowContent }
+            }
+            .frame(maxWidth: .infinity, alignment: style == .grid ? .center : .leading)
+            .background(
+                RoundedRectangle(cornerRadius: style == .card ? 18 : 14)
+                    .fill(isSelected ? Color.brandBlue.opacity(0.12) : Color(.secondarySystemBackground))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: style == .card ? 18 : 14)
+                    .stroke(isSelected ? Color.brandBlue : Color.clear, lineWidth: 2)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.4 : 1)
+        .sensoryFeedback(.selection, trigger: isSelected)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var rowContent: some View {
+        HStack(spacing: 14) {
+            if let iconName {
+                Image(systemName: iconName)
+                    .font(style == .card ? .title2 : .body.weight(.semibold))
+                    .foregroundStyle(Color.brandBlue)
+                    .frame(width: style == .card ? 44 : 32, height: style == .card ? 44 : 32)
+                    .background(Color.brandBlue.opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+            Text(option.label)
+                .font(style == .card ? .title3.weight(.semibold) : .body.weight(.medium))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            trailingIndicator
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, style == .card ? 22 : 15)
+    }
+
+    private var gridContent: some View {
+        VStack(spacing: 8) {
+            if let iconName {
+                Image(systemName: iconName)
+                    .font(.title2)
+                    .foregroundStyle(isSelected ? Color.brandBlue : .primary)
+            }
+            Text(option.label)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 14)
+        .frame(minHeight: 84)
+    }
+
+    @ViewBuilder
+    private var trailingIndicator: some View {
+        if isMulti {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(isSelected ? Color.brandBlue : Color.secondary.opacity(0.5))
+        } else if hasSubOptions {
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+        } else if isSelected {
+            Image(systemName: "checkmark")
+                .font(.body.weight(.bold))
+                .foregroundStyle(Color.brandBlue)
+        }
+    }
+}
+
+/// Slight shrink on press, so taps feel physical.
+private struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+// MARK: - CTA Button
+
+private struct FlowCTA: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.bold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 17)
+                .background(brandGradient)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .shadow(color: Color.brandBlue.opacity(0.3), radius: 16, y: 6)
+        }
+        .buttonStyle(PressableStyle())
     }
 }
 
 // MARK: - Ambient Background
+
 private struct AmbientBackground: View {
     @State private var phase: CGFloat = 0
+
     var body: some View {
         ZStack {
             Color(.systemBackground)
             Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [Color.brandBlue.opacity(0.08), .clear],
-                        center: .center, startRadius: 20, endRadius: 200
-                    )
-                )
+                .fill(RadialGradient(colors: [Color.brandBlue.opacity(0.08), .clear],
+                                     center: .center, startRadius: 20, endRadius: 200))
                 .frame(width: 400, height: 400)
                 .offset(x: 120 + sin(phase * 0.7) * 30, y: -200 + cos(phase * 0.5) * 20)
             Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [Color.brandIndigo.opacity(0.06), .clear],
-                        center: .center, startRadius: 20, endRadius: 180
-                    )
-                )
+                .fill(RadialGradient(colors: [Color.brandIndigo.opacity(0.06), .clear],
+                                     center: .center, startRadius: 20, endRadius: 180))
                 .frame(width: 360, height: 360)
                 .offset(x: -140 + cos(phase * 0.6) * 25, y: 280 + sin(phase * 0.8) * 15)
         }
@@ -71,400 +570,8 @@ private struct AmbientBackground: View {
     }
 }
 
-// MARK: - Flow Container
-struct OnboardingFlow: View {
-    @State private var step = 0
-    @State private var showLogin = false
-    private let ob = OnboardingManager.shared
+// MARK: - Preview (built-in flow in Debug)
 
-    var body: some View {
-        ZStack {
-            AmbientBackground()
-
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    HStack(spacing: 8) {
-                        ForEach(0..<2, id: \.self) { i in
-                            Capsule()
-                                .fill(
-                                    i <= step
-                                    ? LinearGradient(colors: [.brandBlue, .brandIndigo], startPoint: .leading, endPoint: .trailing)
-                                    : LinearGradient(colors: [Color.primary.opacity(0.12), Color.primary.opacity(0.12)], startPoint: .leading, endPoint: .trailing)
-                                )
-                                .frame(width: i == step ? 28 : 8, height: 8)
-                                .animation(.spring(response: 0.4), value: step)
-                        }
-                    }
-                    Spacer()
-                    Button("Log in") { showLogin = true }
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 16)
-
-                TabView(selection: $step) {
-                    ValueScreen {
-                        ob.trackStep("value_seen")
-                        withAnimation { step = 1 }
-                    }.tag(0)
-
-                    StartFreeScreen {
-                        ob.trackStep("registered")
-                    }.tag(1)
-                }
-                .tabViewStyle(.page(indexDisplayMode: .never))
-                .animation(.easeInOut(duration: 0.35), value: step)
-            }
-        }
-        .sheet(isPresented: $showLogin) { LoginScreen() }
-        .task { await ob.fetchConfig() }
-    }
-}
-
-// MARK: - Screen 1: Value Showcase
-private struct ValueScreen: View {
-    let onContinue: () -> Void
-    @State private var appeared = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-
-            // Speed claim
-            VStack(spacing: 4) {
-                Text("Send professional invoices")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(.primary)
-
-                Text("and get paid faster")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.brandBlue, Color.brandIndigo],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-            }
-            .multilineTextAlignment(.center)
-            .opacity(appeared ? 1 : 0)
-            .offset(y: appeared ? 0 : 20)
-            .padding(.bottom, 24)
-
-            // Invoice preview card (locale currency)
-            InvoicePreviewCard()
-                .opacity(appeared ? 1 : 0)
-                .scaleEffect(appeared ? 1 : 0.9)
-                .padding(.horizontal, 32)
-                .padding(.bottom, 24)
-
-            // Proof points (outcomes not features)
-            VStack(spacing: 12) {
-                ProofRow(
-                    icon: "clock.fill",
-                    color: .orange,
-                    text: "Stop formatting in Word, Docs, or Excel"
-                )
-                ProofRow(
-                    icon: "globe",
-                    color: .blue,
-                    text: "Multi currencies. 6+ languages. Your client reads it in theirs"
-                )
-                ProofRow(
-                    icon: "arrow.counterclockwise",
-                    color: .green,
-                    text: "Reuse clients and products. Repeating invoice takes seconds"
-                )
-                ProofRow(
-                    icon: "doc.richtext.fill",
-                    color: .purple,
-                    text: "30+ templates. Add your logo. Look professional instantly"
-                )
-            }
-            .padding(.horizontal, 28)
-            .opacity(appeared ? 1 : 0)
-
-            Spacer()
-
-            // CTA
-            Button(action: onContinue) {
-                Text("See how it works")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 17)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.brandBlue, Color.brandIndigo],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 16))
-                    .shadow(color: Color.brandBlue.opacity(0.3), radius: 16, y: 6)
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 48)
-        }
-        .onAppear {
-            withAnimation(.spring(response: 0.7)) { appeared = true }
-        }
-    }
-}
-
-// MARK: - Invoice Preview Card
-private struct InvoicePreviewCard: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Header
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("INVOICE")
-                        .font(.system(size: 10, weight: .heavy))
-                        .tracking(2)
-                        .foregroundStyle(Color.brandBlue)
-                    Text("INV-00047")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                // Fake logo
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color.brandBlue.opacity(0.15))
-                    .frame(width: 32, height: 32)
-                    .overlay(
-                        Image(systemName: "building.2.fill")
-                            .font(.system(size: 14))
-                            .foregroundStyle(Color.brandBlue)
-                    )
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 10)
-
-            Divider().padding(.horizontal, 12)
-
-            // Line items (locale currency)
-            VStack(spacing: 6) {
-                ForEach(LocaleInvoice.sampleItems, id: \.0) { item in
-                    InvoiceLineRow(item: item.0, amount: item.1)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            Divider().padding(.horizontal, 12)
-
-            // Total
-            HStack {
-                Text("Total")
-                    .font(.system(size: 13, weight: .bold))
-                Spacer()
-                Text(LocaleInvoice.sampleTotal)
-                    .font(.system(size: 15, weight: .heavy))
-                    .foregroundStyle(Color.brandBlue)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-
-            // Status badge
-            HStack {
-                Spacer()
-                Text("SENT")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(1)
-                    .foregroundStyle(.green)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Color.green.opacity(0.1))
-                    .clipShape(Capsule())
-                Spacer()
-            }
-            .padding(.bottom, 10)
-        }
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color(.separator).opacity(0.2))
-        )
-        .shadow(color: .black.opacity(0.06), radius: 12, y: 4)
-    }
-}
-
-private struct InvoiceLineRow: View {
-    let item: String
-    let amount: String
-
-    var body: some View {
-        HStack {
-            Text(item)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(.primary)
-            Spacer()
-            Text(amount)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
-        }
-    }
-}
-
-// MARK: - Proof Row
-private struct ProofRow: View {
-    let icon: String
-    let color: Color
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .background(color.opacity(0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            Text(text)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer()
-        }
-    }
-}
-
-// MARK: - Screen 2: Start Free
-private struct StartFreeScreen: View {
-    let onGetStarted: () -> Void
-    @State private var showRegister = false
-    @State private var appeared = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-
-            // Badge
-            Text("3 FREE INVOICES")
-                .font(.system(size: 11, weight: .heavy))
-                .tracking(1.5)
-                .foregroundStyle(Color.brandBlue)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(Color.brandBlue.opacity(0.1))
-                .clipShape(Capsule())
-                .opacity(appeared ? 1 : 0)
-                .padding(.bottom, 20)
-
-            // Headline
-            Text("Create your first invoice")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.center)
-                .opacity(appeared ? 1 : 0)
-                .padding(.bottom, 8)
-
-            Text("No card needed. Takes about a minute.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .opacity(appeared ? 1 : 0)
-                .padding(.bottom, 32)
-
-            // What you get
-            VStack(spacing: 14) {
-                TrustRow(
-                    icon: "checkmark.seal.fill",
-                    color: .blue,
-                    text: "30+ professional templates with your logo"
-                )
-                TrustRow(
-                    icon: "function",
-                    color: .orange,
-                    text: "Tax, discounts, and totals auto-calculated"
-                )
-                TrustRow(
-                    icon: "square.and.arrow.up.fill",
-                    color: .purple,
-                    text: "Export PDF or share via any app"
-                )
-                TrustRow(
-                    icon: "chart.bar.fill",
-                    color: .green,
-                    text: "Track sent, draft, and paid invoices"
-                )
-                TrustRow(
-                    icon: "lock.shield.fill",
-                    color: .gray,
-                    text: "GDPR compliant. Data in Europe. No ads."
-                )
-            }
-            .padding(.horizontal, 28)
-            .opacity(appeared ? 1 : 0)
-
-            Spacer()
-
-            // CTA
-            VStack(spacing: 12) {
-                Button {
-                    onGetStarted()
-                    showRegister = true
-                } label: {
-                    Text("Create my first invoice")
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 17)
-                        .background(
-                            LinearGradient(
-                                colors: [Color.brandBlue, Color.brandIndigo],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .shadow(color: Color.brandBlue.opacity(0.3), radius: 16, y: 6)
-                }
-
-                Button {
-                    showRegister = true
-                } label: {
-                    Text("Already have an account? **Log in**")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 48)
-        }
-        .sheet(isPresented: $showRegister) { RegisterScreen() }
-        .onAppear {
-            withAnimation(.spring(response: 0.6)) { appeared = true }
-        }
-    }
-}
-
-// MARK: - Trust Row
-private struct TrustRow: View {
-    let icon: String
-    let color: Color
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(color)
-                .frame(width: 32, height: 32)
-                .background(color.opacity(0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            Text(text)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer()
-        }
-    }
+#Preview {
+    OnboardingFlow()
 }

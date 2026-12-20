@@ -257,7 +257,8 @@ struct TemplatePreviewScreen: View {
 // MARK: - Template Thumbnail (card grid -- static, no interaction)
 /// Small WKWebView for the template grid cards. No scrolling, no zoom.
 /// Scales content via CSS transform to fit the tiny card frame.
-private struct TemplateThumbView: UIViewRepresentable {
+/// Also used by the onboarding result page (OnboardingFlow).
+struct TemplateThumbView: UIViewRepresentable {
     let html: String
 
     func makeUIView(context: Context) -> WKWebView {

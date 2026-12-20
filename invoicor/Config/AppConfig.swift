@@ -10,9 +10,14 @@
 // (Xcode adds this by default for new projects.)
 import Foundation
 enum AppConfig {
+    /// Debug only: point the app at a local API (`manage.py runserver 8000`).
+    /// When false, Debug builds use production but skip `/onboarding/flow/`
+    /// (built-in onboarding instead), so test runs don't count in the funnel.
+    static let useLocalAPI = false
+
     static var apiBaseURL: String {
         #if DEBUG
-        // return "http://localhost:8000/api"
+        if useLocalAPI { return "http://localhost:8000/api" }
         return "https://invoicor.com/api"
         #else
         return "https://invoicor.com/api"
