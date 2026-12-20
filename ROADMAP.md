@@ -30,7 +30,7 @@ Why: activation (registered → first invoice) dropped from **44% (Oct)** to **~
 Spec: handoff §2.
 
 ### User flow
-- [ ] **I24** First invoice comes first: "Send/create my first invoice" opens `CreateInvoiceScreen` directly; empty dashboard gets a "Create your first invoice" button; onboarding paywall behind local flag `paywall_position` (default `after_first_invoice`).
+- [ ] **I24** First invoice comes first: "Send/create my first invoice" opens `CreateInvoiceScreen` directly; empty dashboard gets a "Create your first invoice" button; onboarding paywall behind local flag `paywall_position` (default `after_first_invoice`). — 🧪 built 2026-12-20, needs simulator test (`AppConfig.onboardingPaywallPosition`)
 - [ ] **I11** Amounts accept comma ("12,50" → 12.50), locale-aware parsing; show a message instead of silently disabling Add Item.
 - [ ] **I14 + I34** Keyboard: Done key on decimal pad; Add Item & Create Account scroll above keyboard.
 - [ ] **I23** Onboarding paywall doesn't return every launch: set `seen_trial_offer` on first appear / close; sync to API (contract 4.6), read on login.
@@ -58,31 +58,70 @@ Spec: handoff §2.
 
 ## 📋 1.7.0 — Server-driven onboarding
 
-Spec: handoff §3 + shared contract §4. **Agree contract §4 with the API agent before coding.**
+**Contract: [`docs/handoffs/ONBOARDING_FLOW_API_2026-12-21.md`](docs/handoffs/ONBOARDING_FLOW_API_2026-12-21.md). It wins over everything else.** Background: ONBOARDING_V1 and IOS_HANDOFF §3. Agree the contract with the API agent before coding.
+Decisions: English first, tap-only (no keyboard), no time promises, soft paywall, business type is the key question.
 
-- [ ] Contract agreed with API agent (endpoints, config JSON, events JSON)
-- [ ] `install_id` UUID in Keychain
-- [ ] `OnboardingConfig` Codable models (types: `info`, `single_choice`, `multi_choice`, `text`, `paywall`)
-- [ ] `OnboardingConfigLoader`: fetch (2.5 s timeout) → cached config → bundled `onboarding_fallback.json`; validate; skip unknown types / `min_app_version`
-- [ ] `OnboardingFlowView`: paging, progress bar ("Stap x van y"), Back, Skip ("Overslaan"), answers persist on Back
-- [ ] Step views: Info, SingleChoice, MultiChoice, Text, Paywall (RevenueCatUI) — Dynamic Type + VoiceOver
-- [ ] `OnboardingTracker`: persisted queue, batch POST, retry w/ backoff, flush on background; mirror `step_viewed` / `answer_submitted` to PostHog
-- [ ] Link session after registration (`/onboarding/link/`)
-- [ ] Flow after config steps: native register → business wizard → first invoice
-- [ ] Remove old hard-coded onboarding + old `trackStep` calls
-- [ ] (Optional) apply `answers_to_profile` hints
-- [ ] Check installed RevenueCat SDK version (multi-step paywall support)
+### Files (keep it simple: same structure as the rest of the app, no new files)
+| File | Change |
+|---|---|
+| `Core/OnboardingManager.swift` | Extend: `/flow/` models, load once (5 s timeout), page list + answers + Back, shuffle (`other` last), tokens + fallback text, template/sample-item choice, event queue (§8), `install_id` |
+| `Screens/Onboarding/OnboardingFlow.swift` | **Replace** the 2 static pages with the dynamic renderer: container (segmented progress, swipe, Skip), info page, choice page (list/grid/big cards by content size) |
+| `RootView.swift` | `paywall_position` from the flow instead of `AppConfig` |
+| `Core/AuthManager.swift` | Use `has_business_profile` from `/link/` on every login (I22) |
+| `Screens/Invoices/CreateInvoiceScreen.swift` | Prefill the first invoice with `template_id` + `sample_items` |
+| `Config/AppConfig.swift` | Debug-only switch to `localhost:8000` (never the `#else` line) |
+
+**Fallback:** when `/flow/` fails, the same renderer draws a **built-in copy of config v1** that lives in `OnboardingManager`. The old static screens go away completely; only one onboarding design is left to maintain.
+
+### Build steps
+- [ ] 1. `OnboardingManager`: models + loader + built-in fallback config; check the decode against the local API
+- [ ] 2. `OnboardingFlow`: container + info page + choice page (adaptive density, auto-advance, segmented progress, swipe back/forward)
+- [ ] 3. Tokens, shuffle, sub-option page, Back that swaps the trade page; "x of y" counts the pages this user sees
+- [ ] 4. After sign-in: `/link/` → skip the wizard if a profile exists; prefill the first invoice; `paywall_position`
+- [ ] 5. Event queue (drops batches while `/events/` returns 404)
+- [ ] 6. Manual test against the local API (contract §10), including the fallback cases
+- [ ] Dynamic Type + VoiceOver on both page types
+
+### After the steps
+- [ ] Registration: Apple first, then Google, then email; link the session (`/onboarding/link/`)
+- [ ] **Wizard: 1 screen** with business name (required), optional logo, and a read-only defaults summary ("We set: EUR · 21% VAT · 14 days" plus "Change"); region defaults, never 0% for NL
+- [ ] **First invoice prefilled** with `template_id` and `sample_items` (new prefill entry in `CreateInvoiceScreen`)
+- [ ] **"Complete your invoice" sheet** before the first share (in `sharePDF()` before `generatePDF`, and on "Mark as Sent"); fields from `/invoice-requirements/`; "Add and send" / "Send without"; warning badge; shown again on invoices 2–3
+- [ ] Dashboard card after the first share: "Add your address…" (dismissable)
+- [ ] Events: `profile_completion_prompt_shown` / `_saved` / `_skipped` (`fields_missing`)
+- [ ] Soft paywall after the first invoice: price per day from the store's localized price; no "coffee" comparisons
+- [ ] Remove the old `trackStep` / `/config/` calls and the 3-page `BusinessWizard` (the wizard is replaced by the 1-screen version)
+
+### Answered (iOS questions in ONBOARDING_V1 §7)
+- Template image → the API serves a static PNG per `template_id`.
+- Grid → fits on iPhone SE at default text size; the app switches to a list automatically.
+- Share hook → `InvoiceDetailScreen.sharePDF()`, before `generatePDF`.
+- RevenueCat SDK → 5.90.2.
+- Field name → use the existing `tax_id` (not `vat_number`).
 
 ### Acceptance
-- [ ] 2 questions → 2 pages; add one in Django → 3 pages after relaunch, no build
-- [ ] Flight mode on first launch → bundled fallback works
-- [ ] Django shows every `step_viewed` (right index/count), every answer, session linked to user
+- [ ] Config with 2 steps → 2 pages; add one in Django → 3 pages after relaunch, no build
+- [ ] Choosing "Construction & trades" adds the trade page and raises "Step x of y" by 1; choosing "Something else" doesn't
+- [ ] Result screen shows "Your plumber invoice is ready"; skipping falls back to the generic text
+- [ ] First invoice opens with the plumber template and sample items
+- [ ] Flight mode, 404, 429 or a slow answer (over 5 s) → the built-in onboarding works
+- [ ] Django shows every `step_viewed` (right index and count, including `.sub`), every answer, and the session linked to the user
 - [ ] Unknown step type → skipped, onboarding still finishes
-- [ ] NL/EN content from config; UI chrome localized in app
 
 ---
 
 ## 💡 Ideas / Backlog (P2, after 1.7.0)
+
+- [ ] **Tests (deferred 2026-12-21):** add an `invoicorTests` target (Swift Testing), with the contract's example JSON as test data. Cover:
+  - decoding, and skipping unknown step types
+  - page count: 7 with a trade, 6 with "Something else"
+  - Back + a new category swaps the trade page
+  - shuffle keeps `other` last and keeps its order
+  - tokens and their fallback text
+  - which template and sample items win
+  - multi-choice min/max
+  - loader fallback on 404/400/429/timeout/empty `steps`
+  - later: the amount parser (I11) and the money formatter (I18)
 
 - [ ] **I33** Region defaults: NL → 21% tax, Dutch invoice language, local phone placeholder; shorter wizard headline; pin step-3 buttons
 - [ ] **I18** Money format: no "$0"/USD before first invoice; "€14,52" not "EUR 14.52" / "€15"
@@ -108,6 +147,7 @@ Spec: handoff §3 + shared contract §4. **Agree contract §4 with the API agent
 
 - 2026-12-20 — Build our own server-driven onboarding instead of RevenueCat Funnels (RC paywall editor has no input components; no drop-off data on intro screens). RC stays for the paywall step only.
 - 2026-12-20 — Data wording: your data is stored in the EU, while usage analytics may be processed in the US. Copy is in item 19 (N12).
+- 2026-12-21 — Dynamic onboarding goes in the existing files (`OnboardingManager` + `OnboardingFlow`), with no new folders. It replaces the static screens; the fallback is a built-in copy of config v1 drawn by the same renderer. Tests are deferred to the backlog.
 - 2026-12-20 — **I36 dropped:** leave `SubscriptionKey_22F4BA53.h8` as is; don't touch it.
 
 ---
@@ -217,7 +257,7 @@ Ranking rule: **(1) does it get a new user to a shared first invoice → (2) can
 
 ### Priority 1 — Activation: the first invoice (target 1.6.7)
 _Goal: install → shared first invoice in under 2 minutes, with no paywall and no dead end in between._
-1. [ ] **I24** Both first-invoice CTAs open `CreateInvoiceScreen` directly; `paywall_position = after_first_invoice`.
+1. [ ] **I24** Both first-invoice CTAs open `CreateInvoiceScreen` directly; `paywall_position = after_first_invoice`. — 🧪 built, needs test
 2. [ ] ⭐ **N2 + N1** Shrink the wizard to **one screen: company name** (your name optional). Currency/tax/terms come from the locale (NL → EUR, 21%, 14 days); address and email are asked later ("Add your address so clients can pay you", after the first share). Use a non-swipeable container.
 3. [ ] **I22 + N13** Await `verifyBusinessProfile()` on every login path; reset `hasBusinessProfile` on logout; the wizard never overwrites a named profile.
 4. [ ] **I11 + N16** One shared locale-aware `parseAmount()` used by every amount, tax and discount field, with a short inline message.
