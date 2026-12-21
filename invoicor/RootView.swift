@@ -193,9 +193,22 @@ private struct OnboardingPaywallFlow: View {
         } else if let offering {
             NavigationStack {
                 PaywallView(offering: offering, displayCloseButton: false)
+                    .onAppear {
+                        // I25: the onboarding paywall reports to our API. The X is shown
+                        // right away for now (soft 3 s delay is a separate roadmap item).
+                        OnboardingManager.shared.trackPaywall(.paywallViewed)
+                        OnboardingManager.shared.trackPaywall(.paywallCloseVisible)
+                    }
                     .onPurchaseCompleted { _ in
+                        OnboardingManager.shared.trackPaywall(.trialStarted)
                         Task { await AuthManager.shared.refreshMe() }
                         onFinish()
+                    }
+                    .onPurchaseFailure { _ in
+                        OnboardingManager.shared.trackPaywall(.purchaseFailed)
+                    }
+                    .onRestoreStarted {
+                        OnboardingManager.shared.trackPaywall(.restoreTapped)
                     }
                     .onRestoreCompleted { _ in
                         Task { await AuthManager.shared.refreshMe() }
@@ -203,6 +216,7 @@ private struct OnboardingPaywallFlow: View {
                     }
                     .overlay(alignment: .topTrailing) {
                         Button {
+                            OnboardingManager.shared.trackPaywall(.paywallClosed)
                             if afterFirstInvoice { onFinish() }
                             else { withAnimation { paywallDismissed = true } }
                         } label: {

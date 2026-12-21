@@ -40,7 +40,8 @@ When you ship:
 - Layout adapts to the content (big cards / list / 2-column grid). Single choice moves on by itself; segmented progress with "Step x of y"; swipe back and forward.
 - Category → trade sub-page, `{sub:…}` tokens with fallback text, shuffled options with "Something else" last.
 - The chosen template and sample items are saved for the first invoice (used in build step 4).
-- _Status: build steps 1–3 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
+- Onboarding events are recorded in the app: every page view, answer, skip, back, start/finish and the onboarding paywall (viewed, closed, trial started, purchase failed, restore). They're queued and sent to `POST /accounts/onboarding/events/` (contract §8); while the API returns 404 the batches are dropped.
+- _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
 
 ### Notes for App Review (only if needed)
 - None yet.

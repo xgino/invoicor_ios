@@ -13,6 +13,8 @@
 import Foundation
 import Observation
 import Security
+import UIKit
+import PostHog
 
 // MARK: - /flow/ Response Models
 
@@ -198,6 +200,53 @@ struct FirstInvoicePrefill: Codable, Sendable {
     let items: [Item]
 }
 
+// MARK: - Events (POST /accounts/onboarding/events/, contract §8)
+
+/// Event types the API accepts. Keep in sync with contract §8.
+enum OnboardingEventType: String, Codable, Sendable {
+    case onboardingStarted = "onboarding_started"
+    case stepViewed = "step_viewed"
+    case answerSubmitted = "answer_submitted"
+    case stepSkipped = "step_skipped"
+    case stepBack = "step_back"
+    case onboardingFinished = "onboarding_finished"
+    case paywallViewed = "paywall_viewed"
+    case paywallCloseVisible = "paywall_close_visible"
+    case paywallClosed = "paywall_closed"
+    case trialStarted = "trial_started"
+    case purchaseFailed = "purchase_failed"
+    case restoreTapped = "restore_tapped"
+    case stepSkippedUnsupported = "step_skipped_unsupported"
+}
+
+struct OnboardingEvent: Codable, Sendable {
+    struct Answer: Codable, Sendable { let optionIds: [String] }
+
+    let eventId: String
+    let type: OnboardingEventType
+    let stepId: String?
+    let stepType: String?
+    let stepIndex: Int?
+    let stepCount: Int?
+    let clientTs: String
+    let answer: Answer?
+}
+
+/// An event waiting to be sent, with the onboarding version it belongs to.
+private struct QueuedOnboardingEvent: Codable, Sendable {
+    let configVersion: Int
+    let event: OnboardingEvent
+}
+
+private struct OnboardingEventBatch: Encodable {
+    let sessionId: String
+    let installId: String
+    let configVersion: Int
+    let appVersion: String
+    let locale: String?
+    let events: [OnboardingEvent]
+}
+
 // MARK: - Existing API Response Models (/link/)
 
 struct OnboardingSessionResponse: Codable, Sendable {
@@ -236,8 +285,33 @@ final class OnboardingManager {
     private var optionOrder: [String: [String]] = [:]
 
     private static let prefillKey = "onboarding_first_invoice_prefill"
+    private static let queueKey = "onboarding_event_queue"
+    private static let maxQueuedEvents = 500
+    private static let batchSize = 100
 
-    private init() {}
+    /// Events not yet accepted by the API (persisted, survives app restarts).
+    private var eventQueue: [QueuedOnboardingEvent] = []
+    private var isSending = false
+    /// Earliest time to try again after a failed send (backoff).
+    private var nextSendAttempt = Date.distantPast
+    private var retryDelay: TimeInterval = 5
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: Self.queueKey),
+           let saved = try? JSONDecoder().decode([QueuedOnboardingEvent].self, from: data) {
+            eventQueue = saved
+        }
+        // Send leftovers from an earlier run, and flush whenever the app goes to the background.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            await self?.flushEvents()
+        }
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
+                await self?.flushEvents()
+            }
+        }
+    }
 
     // MARK: Identity
 
@@ -348,7 +422,16 @@ final class OnboardingManager {
             if let i = ids.firstIndex(of: "other") { ids.append(ids.remove(at: i)) }
             optionOrder[step.id] = ids
         }
-        if pages.isEmpty { finish() }
+        // Report steps this app version can't draw, so Gin sees them in the numbers.
+        for step in response.steps where step.kind == nil {
+            track(.stepSkippedUnsupported, stepId: step.id, stepType: step.type, includePosition: false)
+        }
+        if pages.isEmpty {
+            finish()
+        } else {
+            track(.onboardingStarted, includePosition: false)
+            trackCurrentPageViewed()
+        }
     }
 
     // MARK: Options & Answers
@@ -418,36 +501,189 @@ final class OnboardingManager {
     // MARK: Navigation
 
     func advance() {
-        guard currentPage != nil else { return }
-        if pageIndex + 1 < pages.count {
-            pageIndex += 1
-        } else {
-            finish()
-        }
+        guard let page = currentPage else { return }
+        trackAnswerIfComplete(on: page)
+        moveForward()
     }
 
     /// "Skip" on an optional step: the step has no answer.
     func skip() {
         guard let page = currentPage else { return }
+        track(.stepSkipped, stepId: page.step.id, stepType: page.step.type)
         answers[page.step.id] = nil
         // Skipping a main page also drops its sub-option page.
+        moveForward()
+    }
+
+    func back() {
+        guard pageIndex > 0, let page = currentPage else { return }
+        track(.stepBack, stepId: page.id, stepType: page.step.type)
+        pageIndex -= 1
+        isFinished = false
+        trackCurrentPageViewed()
+    }
+
+    private func moveForward() {
         if pageIndex + 1 < pages.count {
             pageIndex += 1
+            trackCurrentPageViewed()
         } else {
             finish()
         }
     }
 
-    func back() {
-        guard pageIndex > 0 else { return }
-        pageIndex -= 1
-        isFinished = false
-    }
-
     private func finish() {
         savePrefill()
+        if !isFinished { track(.onboardingFinished, includePosition: false) }
         isFinished = true
     }
+
+    // MARK: Event Tracking
+
+    private func trackCurrentPageViewed() {
+        guard let page = currentPage else { return }
+        // The sub-option page is reported as "<step>.sub" (contract §8).
+        track(.stepViewed, stepId: page.id, stepType: page.step.type)
+    }
+
+    /// One answer per step: a category with trades is sent from its sub-option page,
+    /// with the category first and then the trade (contract §8).
+    private func trackAnswerIfComplete(on page: FlowPage) {
+        guard page.step.kind == .singleChoice || page.step.kind == .multiChoice,
+              let ids = answers[page.step.id], !ids.isEmpty else { return }
+        if page.step.kind == .singleChoice, !page.isSubPage,
+           let option = chosenOption(for: page.step), !option.subOptions.isEmpty {
+            return  // the answer is sent once the trade is picked
+        }
+        track(.answerSubmitted, stepId: page.step.id, stepType: page.step.type, optionIds: ids)
+    }
+
+    /// Paywall events from outside the onboarding pages (RootView).
+    func trackPaywall(_ type: OnboardingEventType) {
+        track(type, stepType: "paywall", includePosition: false)
+    }
+
+    private func track(_ type: OnboardingEventType, stepId: String? = nil, stepType: String? = nil,
+                       optionIds: [String]? = nil, includePosition: Bool = true) {
+        let event = OnboardingEvent(
+            eventId: UUID().uuidString.lowercased(),
+            type: type,
+            stepId: stepId,
+            stepType: stepType,
+            stepIndex: includePosition ? pageIndex : nil,
+            stepCount: includePosition ? pages.count : nil,
+            clientTs: Self.timestampFormatter.string(from: Date()),
+            answer: optionIds.map { OnboardingEvent.Answer(optionIds: $0) }
+        )
+        eventQueue.append(QueuedOnboardingEvent(configVersion: flow?.configVersion ?? 0, event: event))
+        if eventQueue.count > Self.maxQueuedEvents {
+            eventQueue.removeFirst(eventQueue.count - Self.maxQueuedEvents)
+        }
+        saveQueue()
+        mirrorToPostHog(event)
+        Task { await flushEvents() }
+    }
+
+    /// Quick charts in PostHog; the API stays the source of truth.
+    private func mirrorToPostHog(_ event: OnboardingEvent) {
+        #if DEBUG
+        return  // Debug builds don't send analytics to production
+        #else
+        guard event.type == .stepViewed || event.type == .answerSubmitted else { return }
+        var properties: [String: Any] = [
+            "session_id": sessionId,
+            "config_version": flow?.configVersion ?? 0,
+            "source": flowSource == .api ? "api" : "built_in",
+        ]
+        if let v = event.stepId { properties["step_id"] = v }
+        if let v = event.stepType { properties["step_type"] = v }
+        if let v = event.stepIndex { properties["step_index"] = v }
+        if let v = event.stepCount { properties["step_count"] = v }
+        if let ids = event.answer?.optionIds { properties["option_ids"] = ids }
+        PostHogSDK.shared.capture("onboarding_\(event.type.rawValue)", properties: properties)
+        #endif
+    }
+
+    private func saveQueue() {
+        if let data = try? JSONEncoder().encode(eventQueue) {
+            UserDefaults.standard.set(data, forKey: Self.queueKey)
+        }
+    }
+
+    /// Sends queued events in batches of up to 100.
+    /// 2xx → removed. 404 (endpoint not live yet) → dropped, no retry (contract §8).
+    /// Network/other errors → kept, retried later with backoff (API ignores duplicate event_ids).
+    func flushEvents() async {
+        #if DEBUG
+        // Debug builds only send to a local API, never to production.
+        guard AppConfig.useLocalAPI else { return }
+        #endif
+        guard !isSending, !eventQueue.isEmpty, Date() >= nextSendAttempt else { return }
+        isSending = true
+        defer { isSending = false }
+
+        while let first = eventQueue.first {
+            // One batch = one onboarding version (the batch carries config_version once).
+            let batch = Array(eventQueue.prefix { $0.configVersion == first.configVersion }.prefix(Self.batchSize))
+            let ids = Set(batch.map(\.event.eventId))
+
+            switch await sendBatch(batch.map(\.event), configVersion: first.configVersion) {
+            case .accepted, .dropped:
+                eventQueue.removeAll { ids.contains($0.event.eventId) }
+                saveQueue()
+                retryDelay = 5
+            case .retryLater:
+                nextSendAttempt = Date().addingTimeInterval(retryDelay)
+                retryDelay = min(retryDelay * 2, 300)
+                return
+            }
+        }
+    }
+
+    private enum SendResult { case accepted, dropped, retryLater }
+
+    private func sendBatch(_ events: [OnboardingEvent], configVersion: Int) async -> SendResult {
+        guard let url = URL(string: AppConfig.apiBaseURL + "/accounts/onboarding/events/") else { return .dropped }
+        let batch = OnboardingEventBatch(
+            sessionId: sessionId.lowercased(),
+            installId: installId,
+            configVersion: configVersion,
+            appVersion: appVersion,
+            locale: Locale.preferredLanguages.first,
+            events: events
+        )
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Optional: with a token the API links the events to the user.
+        if let token = TokenStorage.accessToken {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
+        do {
+            request.httpBody = try Self.eventEncoder.encode(batch)
+            let (_, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            switch status {
+            case 200...299: return .accepted
+            case 404, 400, 413, 422: return .dropped   // not live yet, or a batch the API will never take
+            default: return .retryLater                 // 401, 429, 5xx: try again later
+            }
+        } catch {
+            return .retryLater                          // offline / timeout
+        }
+    }
+
+    private static let eventEncoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.keyEncodingStrategy = .convertToSnakeCase
+        return e
+    }()
+
+    private static let timestampFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
 
     // MARK: Tokens (contract §5.3)
 

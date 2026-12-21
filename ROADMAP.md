@@ -78,7 +78,12 @@ Decisions: English first, tap-only (no keyboard), no time promises, soft paywall
 - [x] 2. `OnboardingFlow`: container + info page + choice page (adaptive density, auto-advance, segmented progress, swipe back/forward)
 - [x] 3. Tokens, shuffle, sub-option page, Back that swaps the trade page; "x of y" counts the pages this user sees
 - [ ] 4. After sign-in: `/link/` → skip the wizard if a profile exists; prefill the first invoice; `paywall_position`
-- [ ] 5. Event queue (drops batches while `/events/` returns 404)
+- [x] 5. Event queue (drops batches while `/events/` returns 404) _(2026-12-21)_
+  - Every page view, answer, skip, back, start/finish and unsupported step is queued, saved, and sent in batches of up to 100; retried with backoff; flushed on background
+  - Onboarding paywall: `paywall_viewed`, `paywall_close_visible`, `paywall_closed`, `trial_started`, `purchase_failed`, `restore_tapped` (covers I25 on this branch)
+  - PostHog mirror of `step_viewed` / `answer_submitted` in Release builds only
+  - ❓ For the API agent: built-in fallback sessions send `config_version: 0`. Please accept and label them as "built-in"
+  - Still to do: soft paywall (X after about 3 s); `paywall_close_visible` currently fires immediately
 - [ ] 6. Manual test against the local API (contract §10), including the fallback cases. Set `AppConfig.useLocalAPI = true` (Debug only); `http://localhost` may need `NSAllowsLocalNetworking` in the Debug Info.plist
 - [ ] Dynamic Type + VoiceOver on both page types
 
