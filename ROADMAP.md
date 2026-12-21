@@ -115,6 +115,8 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 
 ## 💡 Ideas / Backlog (P2, after 1.7.0)
 
+- [ ] **Design system rollout:** `Components/Theme.swift` exists (colors, CTA gradient, text styles, spacing, radius, shadows, button styles). Done: onboarding, wizard, paywall wrapper, Home first-invoice card, `ButtonPrimary`/`ButtonSecondary` (so every screen using them is blue). Still to move: the remaining screens' raw `.font(...)`, `Color(.secondarySystemBackground)` and custom shadows → `.appText()`, `.themeCard()`, `.themeShadow()`. Do it screen by screen while touching them.
+- [ ] **App icon vs CTA:** the logo is orange, the CTA is now blue. Decide whether the icon/logo changes to match.
 - [ ] **Tests (deferred 2026-12-21):** add an `invoicorTests` target (Swift Testing), with the contract's example JSON as test data. Cover:
   - decoding, and skipping unknown step types
   - page count: 7 with a trade, 6 with "Something else"
@@ -153,6 +155,8 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 - 2026-12-20 — Data wording: your data is stored in the EU, while usage analytics may be processed in the US. Copy is in item 19 (N12).
 - 2026-12-21 — Dynamic onboarding goes in the existing files (`OnboardingManager` + `OnboardingFlow`), with no new folders. It replaces the static screens; the fallback is a built-in copy of config v1 drawn by the same renderer. Tests are deferred to the backlog.
 - 2026-12-21 — **No custom soft paywall in the app:** the paywall design (close button timing, price wording) is handled in RevenueCat.
+- 2026-12-21 — **Design system:** all brand values live in `Components/Theme.swift`; screens use names, never raw values. **CTA is brand blue** with a subtle gradient and a faint shadow (replaces the fix list's "orange accent" rule). Light and dark values are set per color there.
+- 2026-12-21 — **Keyboard:** no autofocus on form fields; every form scroll view closes the keyboard when dragged.
 - 2026-12-20 — **I36 dropped:** leave `SubscriptionKey_22F4BA53.h8` as is; don't touch it.
 
 ---

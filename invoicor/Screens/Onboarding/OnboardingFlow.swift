@@ -15,13 +15,12 @@ import UIKit
 
 // MARK: - Brand Colors
 private extension Color {
-    static let brandBlue = Color(red: 0.23, green: 0.51, blue: 0.96)
-    static let brandIndigo = Color(red: 0.35, green: 0.34, blue: 0.84)
+    // From the design system (Theme.swift).
+    static let brandBlue = Theme.Colors.brand
+    static let brandIndigo = Theme.Colors.brandDeep
 }
 
-private let brandGradient = LinearGradient(
-    colors: [Color.brandBlue, Color.brandIndigo], startPoint: .leading, endPoint: .trailing
-)
+private var brandGradient: LinearGradient { Theme.Colors.ctaGradient }
 
 // MARK: - Flow Container
 
@@ -266,18 +265,17 @@ private struct InfoPageView: View {
                             .resizable().scaledToFit()
                             .frame(width: 88, height: 88)
                             .clipShape(RoundedRectangle(cornerRadius: 20))
-                            .shadow(color: Color.brandBlue.opacity(0.25), radius: 16, y: 6)
+                            .themeShadow(.subtle)
                     }
 
                     Text(title)
-                        .font(.largeTitle.weight(.bold))
+                        .appText(.display)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
 
                     if let bodyText {
                         Text(bodyText)
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
+                            .appText(.subtitle)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -307,7 +305,7 @@ private struct TemplatePreviewCard: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemBackground))
+                .fill(Theme.Colors.surface)
             if let html {
                 // TemplateThumbView scales for a 160 pt wide frame; enlarge afterwards.
                 TemplateThumbView(html: html)
@@ -320,7 +318,7 @@ private struct TemplatePreviewCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .scaleEffect(1.3)
         .frame(width: 208, height: 294)
-        .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+        .themeShadow(.raised)
         .accessibilityLabel("Preview of your invoice template")
         .task(id: slug) {
             html = try? await APIClient.shared.requestRaw(
@@ -369,12 +367,11 @@ private struct ChoicePageView: View {
                 VStack(alignment: .leading, spacing: density == .cards ? 28 : 20) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(title)
-                            .font(density == .cards ? .largeTitle.weight(.bold) : .title.weight(.bold))
+                            .appText(density == .cards ? .display : .title)
                             .fixedSize(horizontal: false, vertical: true)
                         if let bodyText {
                             Text(bodyText)
-                                .font(.body)
-                                .foregroundStyle(.secondary)
+                                .appText(.subtitle)
                         }
                     }
                     optionsView
@@ -470,7 +467,7 @@ private struct OptionButton: View {
             .frame(maxWidth: .infinity, alignment: style == .grid ? .center : .leading)
             .background(
                 RoundedRectangle(cornerRadius: style == .card ? 18 : 14)
-                    .fill(isSelected ? Color.brandBlue.opacity(0.12) : Color(.secondarySystemBackground))
+                    .fill(isSelected ? Theme.Colors.brandSoft : Theme.Colors.surface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: style == .card ? 18 : 14)
@@ -478,7 +475,7 @@ private struct OptionButton: View {
             )
             .contentShape(RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(.pressable)
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.4 : 1)
         .sensoryFeedback(.selection, trigger: isSelected)
@@ -492,7 +489,7 @@ private struct OptionButton: View {
                     .font(style == .card ? .title2 : .body.weight(.semibold))
                     .foregroundStyle(Color.brandBlue)
                     .frame(width: style == .card ? 44 : 32, height: style == .card ? 44 : 32)
-                    .background(Color.brandBlue.opacity(0.1))
+                    .background(Theme.Colors.brandSoft)
                     .clipShape(RoundedRectangle(cornerRadius: 10))
             }
             Text(option.label)
@@ -544,33 +541,16 @@ private struct OptionButton: View {
     }
 }
 
-/// Slight shrink on press, so taps feel physical.
-private struct PressableStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
-    }
-}
-
 // MARK: - CTA Button
 
+/// The onboarding's main button: the app-wide primary style from Theme.swift.
 private struct FlowCTA: View {
     let title: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.body.weight(.bold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 17)
-                .background(brandGradient)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .shadow(color: Color.brandBlue.opacity(0.3), radius: 16, y: 6)
-        }
-        .buttonStyle(PressableStyle())
+        Button(title, action: action)
+            .buttonStyle(.primary)
     }
 }
 

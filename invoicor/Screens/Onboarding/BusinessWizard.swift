@@ -276,8 +276,9 @@ enum RegionDefaults {
 // MARK: - Brand Colors
 
 private extension Color {
-    static let wBrandOrange = Color(red: 0.996, green: 0.549, blue: 0)
-    static let wBrandRed = Color(red: 0.973, green: 0.212, blue: 0)
+    // Mapped to the design system (Theme.swift) so the wizard matches the rest of the app.
+    static let wBrandOrange = Theme.Colors.brand
+    static let wBrandRed = Theme.Colors.brandDeep
 }
 
 // MARK: - Step 1: Your Business
@@ -363,7 +364,8 @@ private struct WizardStepOne: View {
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { nameFieldFocused = true }
+            // No auto-focus: the keyboard only appears when the user taps the field,
+            // so the page doesn't open squeezed.
         }
     }
 }
@@ -461,6 +463,7 @@ private struct WizardStepTwo: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
@@ -686,6 +689,7 @@ private struct WizardStepThree: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
@@ -743,48 +747,19 @@ private struct WizardGradientCTA: View {
     var disabled: Bool = false
     var loading: Bool = false
     let action: () async -> Void
-    @State private var shimmer = false
 
     var body: some View {
         Button { Task { await action() } } label: {
-            Group {
-                if loading {
-                    ProgressView().tint(.white)
-                } else {
-                    Text(title).font(.body.weight(.bold))
-                }
+            if loading {
+                ProgressView().tint(Theme.Colors.onBrand)
+            } else {
+                Text(title)
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 17)
-            .background(
-                ZStack {
-                    LinearGradient(
-                        colors: disabled ? [Color.primary.opacity(0.08), Color.primary.opacity(0.08)] : [.wBrandOrange, .wBrandRed],
-                        startPoint: .leading, endPoint: .trailing
-                    )
-                    if !disabled {
-                        LinearGradient(colors: [.clear, .white.opacity(0.12), .clear], startPoint: .leading, endPoint: .trailing)
-                            .offset(x: shimmer ? 300 : -300)
-                    }
-                }
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .shadow(color: disabled ? .clear : .wBrandOrange.opacity(0.25), radius: 12, y: 5)
         }
+        .buttonStyle(.primary)   // Theme.swift: same CTA as everywhere else
         .disabled(disabled || loading)
-        .padding(.horizontal, 24)
-        .onAppear {
-            guard !disabled else { return }
-            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false).delay(0.5)) { shimmer = true }
-        }
+        .padding(.horizontal, Theme.Spacing.page)
     }
 }
 
-// MARK: - Keyboard Helper
-
-extension View {
-    func hideKeyboard() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-    }
-}
+// Keyboard helper `hideKeyboard()` lives in Components/Theme.swift.

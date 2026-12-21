@@ -385,15 +385,13 @@ struct HomeScreen: View {
     private var firstInvoiceCard: some View {
         VStack(spacing: 12) {
             Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(.tint)
-            Text("No invoices yet").font(.headline)
-            Text("Pick a client, add your items, send.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            Text("No invoices yet").appText(.headline)
+            Text("Pick a client, add your items, send.").appText(.subtitle)
             ButtonPrimary(title: "Create your first invoice") { onCreateInvoice() }
         }
         .frame(maxWidth: .infinity)
-        .padding(20)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .padding(Theme.Spacing.l + 4)
+        .themeCard()
     }
 
     // MARK: - Header

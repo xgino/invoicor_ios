@@ -75,6 +75,7 @@ struct ClientFormSheet: View {
                 }
                 .padding(20)
             }
+            .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
             .navigationTitle(isEditing ? "Edit Client" : "New Client")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

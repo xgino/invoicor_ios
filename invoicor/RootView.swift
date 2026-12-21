@@ -175,7 +175,7 @@ private struct OnboardingPaywallFlow: View {
                 Spacer()
                 Image(systemName: "gift.fill")
                     .font(.system(size: 52))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.Colors.brand)
                 Text("3 invoices on us")
                     .font(.system(size: 28, weight: .bold))
                 Text("Try it out for free. Send real invoices,\nget paid first. Then decide.")
@@ -183,15 +183,8 @@ private struct OnboardingPaywallFlow: View {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                 Spacer()
-                Button { onFinish() } label: {
-                    Text("Send my first invoice")
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 17)
-                        .background(LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing))
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                }
+                Button("Send my first invoice") { onFinish() }
+                    .buttonStyle(.primary)   // Theme.swift
                 .padding(.horizontal, 24)
                 .padding(.bottom, 48)
             }

@@ -1,0 +1,279 @@
+// =================================================================
+// FILE: Components/Theme.swift
+// =================================================================
+// Invoicor design system: the ONE place for brand colors, gradients,
+// typography, spacing, corner radius, shadows and button styles.
+// Think of it as the app's CSS: screens use these names, never raw values.
+//
+// Usage:
+//   Text("Your invoices").appText(.title)
+//   Button("Continue") { … }.buttonStyle(.primary)
+//   VStack { … }.padding(Theme.Spacing.l).themeCard()
+//   someView.themeShadow(.subtle)
+//   Color: Theme.Colors.brand, Theme.Colors.background, Theme.Colors.surface …
+//
+// Light and dark mode are set per color below (light: …, dark: …).
+// Change a value here and every screen that uses it follows.
+
+import SwiftUI
+import UIKit
+
+enum Theme {
+
+    // MARK: - Colors
+
+    enum Colors {
+        // Brand: CTA blue, with a deeper shade for a subtle gradient.
+        static let brand      = Color(light: 0x2F6BF2, dark: 0x4A80F5)
+        static let brandDeep  = Color(light: 0x2556D9, dark: 0x3A6EE6)
+        /// Text and icons on top of the brand color.
+        static let onBrand    = Color.white
+        /// Light brand tint for selected rows, chips, icon backgrounds.
+        static let brandSoft  = Color(light: 0xEAF0FE, dark: 0x1A2540)
+
+        // Backgrounds
+        /// Page background.
+        static let background = Color(light: 0xFFFFFF, dark: 0x000000)
+        /// Cards, option rows, input backgrounds (one step above the page).
+        static let surface    = Color(light: 0xF4F5F8, dark: 0x1C1C1F)
+        /// Hairlines and borders.
+        static let stroke     = Color(light: 0xE3E5EA, dark: 0x2E2E33)
+        /// Disabled button fill.
+        static let disabled   = Color(light: 0xE6E8EC, dark: 0x2A2A2E)
+
+        // Text
+        static let textPrimary   = Color.primary
+        static let textSecondary = Color.secondary
+        static let textTertiary  = Color(light: 0x9AA0AA, dark: 0x6E727A)
+
+        // Status
+        static let success = Color(light: 0x1E9E5A, dark: 0x34C77B)
+        static let warning = Color(light: 0xE08A00, dark: 0xF5A524)
+        static let danger  = Color(light: 0xD93A3A, dark: 0xF26161)
+
+        /// The CTA gradient: deliberately subtle (two close shades, top to bottom).
+        static var ctaGradient: LinearGradient {
+            LinearGradient(colors: [brand, brandDeep], startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    // MARK: - Spacing (4-pt grid)
+
+    enum Spacing {
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 12
+        static let l: CGFloat = 16
+        static let xl: CGFloat = 24
+        static let xxl: CGFloat = 32
+        /// Horizontal page margin.
+        static let page: CGFloat = 24
+    }
+
+    // MARK: - Corner Radius
+
+    enum Radius {
+        static let s: CGFloat = 8      // inputs, small chips
+        static let m: CGFloat = 12     // rows, small cards
+        static let l: CGFloat = 16     // buttons, cards
+        static let xl: CGFloat = 20    // large cards, sheets
+    }
+
+    // MARK: - Shadows (kept light on purpose: premium = barely there)
+
+    enum Shadow {
+        case none
+        /// Cards and floating elements.
+        case subtle
+        /// Primary buttons: a faint brand-colored lift.
+        case button
+        /// Elements that float above content (previews, popovers).
+        case raised
+
+        fileprivate var spec: (color: Color, radius: CGFloat, y: CGFloat) {
+            switch self {
+            case .none:   return (.clear, 0, 0)
+            case .subtle: return (.black.opacity(0.05), 8, 2)
+            case .button: return (Theme.Colors.brand.opacity(0.18), 8, 3)
+            case .raised: return (.black.opacity(0.10), 16, 6)
+            }
+        }
+    }
+}
+
+// MARK: - Typography
+
+/// Named text styles. Built on Dynamic Type text styles, so they scale with the user's text size.
+enum AppTextStyle {
+    /// Big page titles (onboarding, empty states).
+    case display
+    /// Screen and section titles.
+    case title
+    /// Card titles, emphasized rows.
+    case headline
+    /// Normal reading text.
+    case body
+    /// Body text with emphasis (option labels, amounts).
+    case bodyStrong
+    /// Supporting text under a title.
+    case subtitle
+    /// Small helper text, timestamps.
+    case caption
+    /// Small uppercase section labels ("PAYMENT TERMS").
+    case label
+    /// Text inside buttons.
+    case button
+
+    var font: Font {
+        switch self {
+        case .display:    return .largeTitle.weight(.bold)
+        case .title:      return .title2.weight(.bold)
+        case .headline:   return .headline
+        case .body:       return .body
+        case .bodyStrong: return .body.weight(.semibold)
+        case .subtitle:   return .body
+        case .caption:    return .footnote
+        case .label:      return .caption.weight(.semibold)
+        case .button:     return .body.weight(.semibold)
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .subtitle, .caption, .label: return Theme.Colors.textSecondary
+        default:                          return Theme.Colors.textPrimary
+        }
+    }
+}
+
+extension View {
+    /// Applies a named text style: font, color and (for labels) letter spacing.
+    func appText(_ style: AppTextStyle) -> some View {
+        modifier(AppTextModifier(style: style))
+    }
+
+    /// The standard card: surface background with the medium-large corner radius.
+    func themeCard(radius: CGFloat = Theme.Radius.l) -> some View {
+        background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+
+    /// One of the named shadows.
+    func themeShadow(_ shadow: Theme.Shadow) -> some View {
+        let spec = shadow.spec
+        return self.shadow(color: spec.color, radius: spec.radius, y: spec.y)
+    }
+}
+
+private struct AppTextModifier: ViewModifier {
+    let style: AppTextStyle
+
+    func body(content: Content) -> some View {
+        if style == .label {
+            content
+                .font(style.font)
+                .foregroundStyle(style.color)
+                .textCase(.uppercase)
+                .tracking(0.6)
+        } else {
+            content
+                .font(style.font)
+                .foregroundStyle(style.color)
+        }
+    }
+}
+
+// MARK: - Button Styles
+
+/// Main action: brand blue with a subtle gradient, light lift, gentle press.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(AppTextStyle.button.font)
+            .foregroundStyle(isEnabled ? Theme.Colors.onBrand : Theme.Colors.textTertiary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background {
+                RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
+                    .fill(isEnabled ? AnyShapeStyle(Theme.Colors.ctaGradient) : AnyShapeStyle(Theme.Colors.disabled))
+            }
+            .themeShadow(isEnabled ? .button : .none)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Second action: quiet surface button with a hairline border.
+struct SecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(AppTextStyle.button.font)
+            .foregroundStyle(isEnabled ? Theme.Colors.textPrimary : Theme.Colors.textTertiary)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(Theme.Colors.surface,
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
+                    .stroke(Theme.Colors.stroke, lineWidth: 1)
+            )
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+/// Tappable cards and option rows: slight shrink on press, no other styling.
+struct PressableButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == PrimaryButtonStyle {
+    static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
+}
+
+extension ButtonStyle where Self == SecondaryButtonStyle {
+    static var secondary: SecondaryButtonStyle { SecondaryButtonStyle() }
+}
+
+extension ButtonStyle where Self == PressableButtonStyle {
+    static var pressable: PressableButtonStyle { PressableButtonStyle() }
+}
+
+// MARK: - Light/Dark Color Helper
+
+nonisolated extension Color {
+    /// A color with separate light- and dark-mode values, as hex (0xRRGGBB).
+    init(light: UInt32, dark: UInt32) {
+        self.init(uiColor: UIColor { traits in
+            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+}
+
+nonisolated private extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+}
+
+// MARK: - Keyboard
+
+extension View {
+    /// Closes the keyboard (used when moving between steps or tapping outside fields).
+    func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+}

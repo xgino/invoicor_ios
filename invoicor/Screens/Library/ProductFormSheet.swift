@@ -63,6 +63,7 @@ struct ProductFormSheet: View {
                 }
                 .padding(20)
             }
+            .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
             .navigationTitle(isEditing ? "Edit Product" : "New Product")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

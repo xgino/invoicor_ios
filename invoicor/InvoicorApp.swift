@@ -31,6 +31,7 @@ struct InvoicorApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .tint(Theme.Colors.brand)   // system controls (links, toggles, pickers) use the brand color
                 .onOpenURL { url in
                     GIDSignIn.sharedInstance.handle(url)
                 }

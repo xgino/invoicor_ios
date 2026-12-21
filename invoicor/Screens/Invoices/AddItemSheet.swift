@@ -159,6 +159,7 @@ struct AddItemSheet: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
     }
 
     // MARK: - Saved Items List

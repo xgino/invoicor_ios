@@ -173,6 +173,7 @@ struct CreateInvoiceScreen: View {
                         .padding(.top, 16)
                         .padding(.bottom, 100)
                     }
+                    .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
 
                     VStack {
                         Spacer()

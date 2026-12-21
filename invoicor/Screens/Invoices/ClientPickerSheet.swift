@@ -81,6 +81,7 @@ struct ClientPickerSheet: View {
                             }
                         }
                     }
+                    .scrollDismissesKeyboard(.interactively)
                 }
             }
             .navigationTitle("Select Client")

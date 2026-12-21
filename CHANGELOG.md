@@ -32,7 +32,7 @@ When you ship:
 
 ### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
 **What's New (draft)**
-> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you.
+> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A cleaner, calmer look throughout, and the keyboard only shows up when you need it.
 
 **Changes (internal)**
 - The onboarding is now drawn from the API (`GET /accounts/onboarding/flow/`). Steps, texts and order are edited in Django admin; the app shows one page per step. The old static 2-page onboarding is removed.
@@ -59,6 +59,8 @@ When you ship:
   - notification prompt after the first share
   - client picker: no "No clients found" under the new-client form, NL phone placeholder
   - no stat cards (red 0%) before anything is sent
+- **Design system** (`Components/Theme.swift`): one place for brand colors (light/dark), the blue CTA gradient, text styles, spacing, radius, shadows and the `.primary` / `.secondary` / `.pressable` button styles. Applied to onboarding, the wizard, the paywall wrapper, the Home first-invoice card and the shared buttons; app tint is brand blue. Orange/red CTA gradients and the shimmer are gone.
+- **Keyboard:** the wizard no longer opens the keyboard by itself; dragging any form (invoice, item, client, product, business profile, wizard, client picker) closes it.
 - _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
 
 ### Notes for App Review (only if needed)

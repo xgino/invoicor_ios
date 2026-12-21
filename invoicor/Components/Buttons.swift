@@ -6,7 +6,7 @@
 //   ButtonSecondary(title: "Cancel") { dismiss() }
 import SwiftUI
 
-// MARK: - Primary Button (filled blue, main actions)
+// MARK: - Primary Button (brand blue, main actions). Look is defined in Theme.swift
 
 struct ButtonPrimary: View {
     let title: String
@@ -18,16 +18,13 @@ struct ButtonPrimary: View {
         Button(action: action) {
             Group {
                 if isLoading {
-                    ProgressView()
+                    ProgressView().tint(Theme.Colors.onBrand)
                 } else {
                     Text(title)
-                        .fontWeight(.semibold)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.primary)   // Theme.swift: brand blue, subtle gradient
         .disabled(isDisabled || isLoading)
     }
 }
@@ -42,11 +39,8 @@ struct ButtonSecondary: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.secondary)   // Theme.swift
         .disabled(isDisabled)
     }
 }
