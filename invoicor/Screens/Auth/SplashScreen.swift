@@ -70,6 +70,9 @@ struct SplashScreen: View {
             }
             .offset(y: logoSize / 2 + 44)
         }
+        // Center on the full screen, like LaunchScreen.storyboard (not the safe area),
+        // so the logo doesn't shift at the hand-over.
+        .ignoresSafeArea()
         .opacity(leaving ? 0 : 1)
         .task { await runIntro() }
         .onChange(of: isReady) { _, ready in

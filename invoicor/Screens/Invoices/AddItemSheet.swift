@@ -159,7 +159,7 @@ struct AddItemSheet: View {
             }
             .padding(20)
         }
-        .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
+        .formKeyboard()  // Theme.swift: close on scroll + Done key
     }
 
     // MARK: - Saved Items List

@@ -31,14 +31,15 @@ struct BusinessWizard: View {
     private let totalSteps = 3
 
     var body: some View {
+        NavigationStack {
         ZStack {
-            // Adaptive ambient background
+            // Ambient background: soft brand tints on the page background
             ZStack {
-                Color(.systemBackground)
-                
+                Theme.Colors.background
+
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color.indigo.opacity(0.09), .clear],
+                        colors: [Theme.Colors.brand.opacity(0.08), .clear],
                         center: .center, startRadius: 20, endRadius: 200
                     ))
                     .frame(width: 400, height: 400)
@@ -46,19 +47,11 @@ struct BusinessWizard: View {
 
                 Circle()
                     .fill(RadialGradient(
-                        colors: [Color.wBrandOrange.opacity(0.06), .clear],
+                        colors: [Theme.Colors.brand.opacity(0.05), .clear],
                         center: .center, startRadius: 10, endRadius: 180
                     ))
                     .frame(width: 360, height: 360)
                     .offset(x: 120 + cos(bgPhase * 0.5) * 25, y: 300 + sin(bgPhase * 0.7) * 15)
-
-                Circle()
-                    .fill(RadialGradient(
-                        colors: [Color.green.opacity(0.04), .clear],
-                        center: .center, startRadius: 10, endRadius: 150
-                    ))
-                    .frame(width: 300, height: 300)
-                    .offset(x: 60 + sin(bgPhase * 0.8) * 20, y: 80 + cos(bgPhase * 0.3) * 25)
             }
             .ignoresSafeArea()
             // Allow user to tap anywhere on the background to hide the keyboard
@@ -71,44 +64,39 @@ struct BusinessWizard: View {
                 VStack(spacing: 20) {
                     ZStack {
                         Circle()
-                            .fill(Color.green.opacity(0.1))
+                            .fill(Theme.Colors.success.opacity(0.1))
                             .frame(width: 100, height: 100)
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 50))
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Theme.Colors.success)
                     }
                     Text("You're all set!")
-                        .font(.system(size: 26, weight: .bold))
-                        .foregroundStyle(.primary)
+                        .appText(.title)
                     Text("Let's create your first invoice")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .appText(.detail)
                 }
                 .transition(.scale.combined(with: .opacity))
             } else {
                 VStack(spacing: 0) {
-                    // Progress
+                    // Progress (solid background so scrolling content slides cleanly underneath)
                     HStack(spacing: 0) {
                         HStack(spacing: 8) {
                             ForEach(0..<totalSteps, id: \.self) { i in
                                 Capsule()
-                                    .fill(
-                                        i <= step
-                                        ? LinearGradient(colors: [.wBrandOrange, .wBrandRed], startPoint: .leading, endPoint: .trailing)
-                                        : LinearGradient(colors: [Color.primary.opacity(0.1), Color.primary.opacity(0.1)], startPoint: .leading, endPoint: .trailing)
-                                    )
+                                    .fill(i <= step ? Theme.Colors.brand : Theme.Colors.stroke)
                                     .frame(width: i == step ? 28 : 8, height: 8)
                                     .animation(.spring(response: 0.4), value: step)
                             }
                         }
                         Spacer()
                         Text("\(step + 1) of \(totalSteps)")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
+                            .appText(.caption)
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 16)
-                    .padding(.bottom, 4)
+                    .padding(.bottom, 8)
+                    .background(Theme.Colors.background)
+                    .zIndex(1)
 
                     TabView(selection: $step) {
                         WizardStepOne(
@@ -146,8 +134,11 @@ struct BusinessWizard: View {
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .animation(.easeInOut(duration: 0.35), value: step)
+                    .clipped()
                 }
             }
+        }
+        .toolbar(.hidden, for: .navigationBar)  // NavigationStack only hosts the keyboard "Done" toolbar
         }
         .onAppear {
             currency = Locale.current.currency?.identifier ?? "USD"
@@ -275,10 +266,50 @@ enum RegionDefaults {
 
 // MARK: - Brand Colors
 
-private extension Color {
-    // Mapped to the design system (Theme.swift) so the wizard matches the rest of the app.
-    static let wBrandOrange = Theme.Colors.brand
-    static let wBrandRed = Theme.Colors.brandDeep
+/// Fields of the wizard, used for focus and Return-key chaining.
+private enum WizardField: Hashable {
+    case company, name, street, city, postal, country, email, customTax
+}
+
+private extension View {
+    /// ONE shared selected/unselected look for chips and option rows.
+    func wizardOption(selected: Bool, radius: CGFloat) -> some View {
+        self
+            .background(selected ? Theme.Colors.brandSoft : Theme.Colors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .stroke(selected ? Theme.Colors.brand : Theme.Colors.stroke,
+                            lineWidth: selected ? 1.5 : 1)
+            )
+    }
+}
+
+/// Brand-tinted circle icon header shared by the three steps.
+private struct WizardIcon: View {
+    let systemName: String
+    let size: CGFloat
+    let iconFloat: Bool
+    let appeared: Bool
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Theme.Colors.brand.opacity(0.15), lineWidth: 1.5)
+                .frame(width: 90, height: 90)
+                .scaleEffect(iconFloat ? 1.08 : 0.95)
+            Circle()
+                .fill(Theme.Colors.brandSoft)
+                .frame(width: 76, height: 76)
+            Image(systemName: systemName)
+                .font(.system(size: size))
+                .foregroundStyle(Theme.Colors.brand)
+        }
+        .offset(y: iconFloat ? -4 : 4)
+        .padding(.bottom, 24)
+        .opacity(appeared ? 1 : 0)
+        .scaleEffect(appeared ? 1 : 0.7)
+    }
 }
 
 // MARK: - Step 1: Your Business
@@ -289,78 +320,68 @@ private struct WizardStepOne: View {
     let onNext: () -> Void
     @State private var appeared = false
     @State private var iconFloat = false
-    @FocusState private var nameFieldFocused: Bool
+    @FocusState private var focus: WizardField?
+
+    private var canContinue: Bool {
+        !companyName.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
 
-            ZStack {
-                Circle()
-                    .stroke(Color.indigo.opacity(0.15), lineWidth: 1.5)
-                    .frame(width: 90, height: 90)
-                    .scaleEffect(iconFloat ? 1.08 : 0.95)
-                Circle()
-                    .fill(Color.indigo.opacity(0.08))
-                    .frame(width: 76, height: 76)
-                Image(systemName: "building.2.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(
-                        LinearGradient(colors: [.indigo, .indigo.opacity(0.6)],
-                                       startPoint: .top, endPoint: .bottom)
+                WizardIcon(systemName: "building.2.fill", size: 30, iconFloat: iconFloat, appeared: appeared)
+
+                Text("Your business name")
+                    .appText(.title)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)  // U17: wrap instead of cutting off
+                    .padding(.horizontal, 32)
+                    .padding(.bottom, 6)
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 15)
+
+                Text("This appears at the top of every invoice")
+                    .appText(.detail)
+                    .padding(.bottom, 40)
+                    .opacity(appeared ? 1 : 0)
+
+                VStack(spacing: 16) {
+                    WizardInput(
+                        icon: "briefcase", field: .company, focus: $focus,
+                        label: "Company or Business Name",
+                        text: $companyName, placeholder: "e.g. Studio Nova",
+                        submitLabel: .next,
+                        onSubmit: { focus = .name }
                     )
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 20)
+                    .animation(.spring(response: 0.6).delay(0.15), value: appeared)
+
+                    WizardInput(
+                        icon: "person", field: .name, focus: $focus,
+                        label: "Your Name",
+                        text: $fullName, placeholder: "e.g. Alex Johnson",
+                        optional: true,
+                        submitLabel: .done,
+                        onSubmit: {
+                            if canContinue { onNext() } else { focus = nil }
+                        }
+                    )
+                    .opacity(appeared ? 1 : 0)
+                    .offset(y: appeared ? 0 : 20)
+                    .animation(.spring(response: 0.6).delay(0.25), value: appeared)
+                }
+                .padding(.horizontal, 24)
+
+                Spacer(minLength: 40)
+
+                WizardGradientCTA(title: "Continue", disabled: !canContinue) { onNext() }
+                    .padding(.bottom, 20)
             }
-            .offset(y: iconFloat ? -4 : 4)
-            .padding(.bottom, 24)
-            .opacity(appeared ? 1 : 0)
-            .scaleEffect(appeared ? 1 : 0.7)
-
-            Text("Your business name")
-                .font(.system(size: 26, weight: .bold))
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)  // U17: wrap instead of cutting off
-                .padding(.horizontal, 32)
-                .padding(.bottom, 6)
-                .opacity(appeared ? 1 : 0)
-                .offset(y: appeared ? 0 : 15)
-
-            Text("This appears at the top of every invoice")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 40)
-                .opacity(appeared ? 1 : 0)
-
-            VStack(spacing: 16) {
-                WizardInput(
-                    icon: "briefcase", iconColor: .indigo,
-                    label: "Company or Business Name",
-                    text: $companyName, placeholder: "e.g. Studio Nova"
-                )
-                .focused($nameFieldFocused)
-                .opacity(appeared ? 1 : 0)
-                .offset(y: appeared ? 0 : 20)
-                .animation(.spring(response: 0.6).delay(0.15), value: appeared)
-
-                WizardInput(
-                    icon: "person", iconColor: .indigo.opacity(0.6),
-                    label: "Your Name",
-                    text: $fullName, placeholder: "e.g. Alex Johnson",
-                    optional: true
-                )
-                .opacity(appeared ? 1 : 0)
-                .offset(y: appeared ? 0 : 20)
-                .animation(.spring(response: 0.6).delay(0.25), value: appeared)
-            }
-            .padding(.horizontal, 24)
-
-            Spacer(); Spacer()
-
-            WizardGradientCTA(
-                title: "Continue",
-                disabled: companyName.trimmingCharacters(in: .whitespaces).isEmpty
-            ) { onNext() }
         }
+        .formKeyboard()  // Theme.swift: close on scroll + Done key
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
@@ -381,70 +402,56 @@ private struct WizardStepTwo: View {
     let onNext: () -> Void
     @State private var appeared = false
     @State private var iconFloat = false
+    @FocusState private var focus: WizardField?
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
 
-                ZStack {
-                    Circle()
-                        .stroke(Color.blue.opacity(0.15), lineWidth: 1.5)
-                        .frame(width: 90, height: 90)
-                        .scaleEffect(iconFloat ? 1.08 : 0.95)
-                    Circle()
-                        .fill(Color.blue.opacity(0.08))
-                        .frame(width: 76, height: 76)
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: 28))
-                        .foregroundStyle(
-                            LinearGradient(colors: [.blue, .blue.opacity(0.6)],
-                                           startPoint: .top, endPoint: .bottom)
-                        )
-                }
-                .offset(y: iconFloat ? -4 : 4)
-                .padding(.bottom, 24)
-                .opacity(appeared ? 1 : 0)
-                .scaleEffect(appeared ? 1 : 0.7)
+                WizardIcon(systemName: "mappin.and.ellipse", size: 28, iconFloat: iconFloat, appeared: appeared)
 
                 Text("Where are you based?")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(.primary)
+                    .appText(.title)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
                     .padding(.bottom, 6)
                     .opacity(appeared ? 1 : 0)
 
                 Text("Clients see this on your invoices")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .appText(.detail)
                     .padding(.bottom, 36)
                     .opacity(appeared ? 1 : 0)
 
                 VStack(spacing: 14) {
-                    WizardInput(icon: "house", iconColor: .blue, label: "Street Address",
-                                text: $addressLine1, placeholder: "e.g. 123 Main Street", optional: true)
+                    WizardInput(icon: "house", field: .street, focus: $focus, label: "Street Address",
+                                text: $addressLine1, placeholder: "e.g. 123 Main Street", optional: true,
+                                submitLabel: .next, onSubmit: { focus = .city })
                         .opacity(appeared ? 1 : 0).offset(y: appeared ? 0 : 20)
                         .animation(.spring(response: 0.6).delay(0.1), value: appeared)
 
                     HStack(spacing: 12) {
-                        WizardInput(icon: "building", iconColor: .blue, label: "City",
-                                    text: $city, placeholder: "City", optional: true)
-                        WizardInput(icon: "number", iconColor: .blue.opacity(0.6), label: "Postal",
-                                    text: $postalCode, placeholder: "Code", optional: true)
+                        WizardInput(icon: "building", field: .city, focus: $focus, label: "City",
+                                    text: $city, placeholder: "City", optional: true,
+                                    submitLabel: .next, onSubmit: { focus = .postal })
+                        WizardInput(icon: "number", field: .postal, focus: $focus, label: "Postal",
+                                    text: $postalCode, placeholder: "Code", optional: true,
+                                    submitLabel: .next, onSubmit: { focus = .country })
                     }
                     .opacity(appeared ? 1 : 0).offset(y: appeared ? 0 : 20)
                     .animation(.spring(response: 0.6).delay(0.2), value: appeared)
 
-                    WizardInput(icon: "globe", iconColor: .blue, label: "Country",
-                                text: $country, placeholder: "e.g. Netherlands", optional: true)
+                    WizardInput(icon: "globe", field: .country, focus: $focus, label: "Country",
+                                text: $country, placeholder: "e.g. Netherlands", optional: true,
+                                submitLabel: .next, onSubmit: { focus = .email })
                         .opacity(appeared ? 1 : 0).offset(y: appeared ? 0 : 20)
                         .animation(.spring(response: 0.6).delay(0.3), value: appeared)
 
                     // Email for invoices
-                    WizardInput(icon: "envelope", iconColor: .blue, label: "Invoice Email",
+                    WizardInput(icon: "envelope", field: .email, focus: $focus, label: "Invoice Email",
                                 text: $email, placeholder: "invoices@company.com",
-                                optional: true, keyboard: .emailAddress)
+                                optional: true, keyboard: .emailAddress,
+                                submitLabel: .done, onSubmit: { focus = nil })
                         .opacity(appeared ? 1 : 0).offset(y: appeared ? 0 : 20)
                         .animation(.spring(response: 0.6).delay(0.4), value: appeared)
                 }
@@ -456,14 +463,14 @@ private struct WizardStepTwo: View {
                     WizardGradientCTA(title: "Continue") { onNext() }
                     Button { onNext() } label: {
                         Text("Skip for now")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.tertiary)
+                            .appText(.detail, color: Theme.Colors.textTertiary)
                     }
+                    .buttonStyle(.pressable)
                     .padding(.bottom, 20)
                 }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .formKeyboard()  // Theme.swift: close on scroll + Done key
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
@@ -482,6 +489,7 @@ private struct WizardStepThree: View {
     let onSave: () async -> Void
     @State private var appeared = false
     @State private var iconFloat = false
+    @FocusState private var customTaxFocused: Bool
 
     private let currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "PLN"]
     private let currencySymbols: [String: String] = [
@@ -503,35 +511,15 @@ private struct WizardStepThree: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
 
-                ZStack {
-                    Circle()
-                        .stroke(Color.green.opacity(0.15), lineWidth: 1.5)
-                        .frame(width: 90, height: 90)
-                        .scaleEffect(iconFloat ? 1.08 : 0.95)
-                    Circle()
-                        .fill(Color.green.opacity(0.08))
-                        .frame(width: 76, height: 76)
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(
-                            LinearGradient(colors: [.green, .green.opacity(0.6)],
-                                           startPoint: .top, endPoint: .bottom)
-                        )
-                }
-                .offset(y: iconFloat ? -4 : 4)
-                .padding(.bottom, 24)
-                .opacity(appeared ? 1 : 0)
-                .scaleEffect(appeared ? 1 : 0.7)
+                WizardIcon(systemName: "checkmark.seal.fill", size: 28, iconFloat: iconFloat, appeared: appeared)
 
                 Text("One last thing")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(.primary)
+                    .appText(.title)
                     .padding(.bottom, 6)
                     .opacity(appeared ? 1 : 0)
 
                 Text("Set your defaults. Change anytime in settings.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .appText(.detail)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
                     .padding(.bottom, 36)
@@ -540,9 +528,7 @@ private struct WizardStepThree: View {
                 // Currency
                 VStack(alignment: .leading, spacing: 10) {
                     Text("INVOICE CURRENCY")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .tracking(1)
+                        .appText(.label)
                         .padding(.horizontal, 24)
 
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -556,28 +542,21 @@ private struct WizardStepThree: View {
                                     VStack(spacing: 4) {
                                         Text(symbol)
                                             .font(.system(size: 18, weight: .bold))
-                                            // Keep white when selected because the background is Indigo
-                                            .foregroundStyle(isSelected ? .white : .primary)
+                                            .foregroundStyle(isSelected ? Theme.Colors.brand : Theme.Colors.textPrimary)
                                         Text(code)
                                             .font(.system(size: 10, weight: .semibold))
-                                            .foregroundStyle(isSelected ? .white.opacity(0.9) : .secondary)
+                                            .foregroundStyle(isSelected ? Theme.Colors.brand : Theme.Colors.textPrimary)
                                     }
                                     .frame(width: 56, height: 56)
-                                    .background(
-                                        isSelected
-                                        ? LinearGradient(colors: [.indigo, .indigo.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                        : LinearGradient(colors: [Color.primary.opacity(0.04), Color.primary.opacity(0.04)], startPoint: .top, endPoint: .bottom)
-                                    )
-                                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? Color.indigo.opacity(0.5) : Color.primary.opacity(0.06)))
-                                    .scaleEffect(isSelected ? 1.08 : 1)
-                                    .shadow(color: isSelected ? .indigo.opacity(0.2) : .clear, radius: 8, y: 3)
+                                    .wizardOption(selected: isSelected, radius: 14)
                                 }
+                                .buttonStyle(.pressable)
                                 .opacity(appeared ? 1 : 0)
                                 .animation(.spring(response: 0.5).delay(Double(i) * 0.04), value: appeared)
                             }
                         }
                         .padding(.horizontal, 24)
+                        .padding(.vertical, 2)
                     }
                 }
                 .padding(.bottom, 24)
@@ -585,9 +564,7 @@ private struct WizardStepThree: View {
                 // Tax rate
                 VStack(alignment: .leading, spacing: 10) {
                     Text("DEFAULT TAX RATE")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .tracking(1)
+                        .appText(.label)
 
                     HStack(spacing: 10) {
                         ForEach(["0", "5", "10", "19", "21"], id: \.self) { rate in
@@ -597,29 +574,37 @@ private struct WizardStepThree: View {
                             } label: {
                                 Text("\(rate)%")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(isSelected ? Color.green : Color.primary)
+                                    .foregroundStyle(isSelected ? Theme.Colors.brand : Theme.Colors.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 11)
-                                    .background(isSelected ? Color.green.opacity(0.15) : Color.primary.opacity(0.04))
-                                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.green.opacity(0.3) : Color.primary.opacity(0.06)))
+                                    .wizardOption(selected: isSelected, radius: 10)
                             }
+                            .buttonStyle(.pressable)
                         }
                     }
 
+                    // Custom rate: the whole row focuses the field on the first tap.
                     HStack(spacing: 8) {
                         Image(systemName: "pencil")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption)
+                            .foregroundStyle(customTaxFocused ? Theme.Colors.brand : Theme.Colors.textSecondary)
                         TextField("Custom rate", text: $taxRate)
-                            .font(.subheadline).foregroundStyle(.primary)
+                            .font(.subheadline).foregroundStyle(Theme.Colors.textPrimary)
                             .keyboardType(.decimalPad)
+                            .focused($customTaxFocused)
                         Text("%")
-                            .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                            .font(.subheadline.weight(.medium)).foregroundStyle(Theme.Colors.textSecondary)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Color.primary.opacity(0.03))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.05)))
+                    .background(Theme.Colors.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(customTaxFocused ? Theme.Colors.brand : Theme.Colors.stroke,
+                                    lineWidth: customTaxFocused ? 1.5 : 1)
+                    )
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(TapGesture().onEnded { customTaxFocused = true })
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 24)
@@ -627,9 +612,7 @@ private struct WizardStepThree: View {
                 // Payment terms
                 VStack(alignment: .leading, spacing: 10) {
                     Text("PAYMENT TERMS")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .tracking(1)
+                        .appText(.label)
 
                     VStack(spacing: 8) {
                         ForEach(termOptions, id: \.key) { option in
@@ -641,27 +624,22 @@ private struct WizardStepThree: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(option.label)
                                             .font(.subheadline.weight(.semibold))
-                                            .foregroundStyle(isSelected ? .primary : .secondary)
+                                            .foregroundStyle(isSelected ? Theme.Colors.brand : Theme.Colors.textPrimary)
                                         Text(option.desc)
                                             .font(.caption)
-                                            .foregroundStyle(isSelected ? .secondary : .tertiary)
+                                            .foregroundStyle(Theme.Colors.textSecondary)
                                     }
                                     Spacer()
-                                    if isSelected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(.blue)
-                                            .font(.body)
-                                    }
+                                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                        .font(.body)
+                                        .foregroundStyle(isSelected ? Theme.Colors.brand : Theme.Colors.textTertiary)
                                 }
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 12)
-                                .background(isSelected ? Color.blue.opacity(0.1) : Color.primary.opacity(0.03))
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .stroke(isSelected ? Color.blue.opacity(0.3) : Color.primary.opacity(0.05))
-                                )
+                                .wizardOption(selected: isSelected, radius: 12)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.pressable)
                         }
                     }
                 }
@@ -670,7 +648,7 @@ private struct WizardStepThree: View {
 
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
-                        .font(.caption).foregroundStyle(.red)
+                        .appText(.caption, color: Theme.Colors.danger)
                         .padding(.horizontal, 24).padding(.bottom, 8)
                 }
 
@@ -682,14 +660,14 @@ private struct WizardStepThree: View {
                         Task { await onSave() }
                     } label: {
                         Text("Skip for now")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(.tertiary)
+                            .appText(.detail, color: Theme.Colors.textTertiary)
                     }
+                    .buttonStyle(.pressable)
                     .padding(.bottom, 20)
                 }
             }
         }
-        .scrollDismissesKeyboard(.interactively)
+        .formKeyboard()  // Theme.swift: close on scroll + Done key
         .onAppear {
             withAnimation(.spring(response: 0.6)) { appeared = true }
             withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { iconFloat = true }
@@ -701,41 +679,52 @@ private struct WizardStepThree: View {
 
 private struct WizardInput: View {
     let icon: String
-    let iconColor: Color
+    let field: WizardField
+    var focus: FocusState<WizardField?>.Binding
     let label: String
     @Binding var text: String
     var placeholder: String = ""
     var optional: Bool = false
     var keyboard: UIKeyboardType = .default
+    var submitLabel: SubmitLabel = .next
+    var onSubmit: () -> Void = {}
+
+    private var isFocused: Bool { focus.wrappedValue == field }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 Text(label)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .appText(.caption)
                 if optional {
                     Text("optional")
                         .font(.system(size: 9))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.Colors.textTertiary)
                 }
             }
             HStack(spacing: 10) {
                 Image(systemName: icon)
                     .font(.caption)
-                    .foregroundStyle(iconColor.opacity(0.8))
+                    .foregroundStyle(isFocused ? Theme.Colors.brand : Theme.Colors.textSecondary)
                     .frame(width: 20)
                 TextField(placeholder, text: $text)
                     .font(.body)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.Colors.textPrimary)
                     .keyboardType(keyboard)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(keyboard == .emailAddress ? .never : .words)
+                    .focused(focus, equals: field)
+                    .submitLabel(submitLabel)
+                    .onSubmit(onSubmit)
             }
             .padding(.horizontal, 14).padding(.vertical, 13)
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(text.isEmpty ? Color.primary.opacity(0.06) : iconColor.opacity(0.3)))
+            .background(Theme.Colors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(isFocused ? Theme.Colors.brand : Theme.Colors.stroke,
+                            lineWidth: isFocused ? 1.5 : 1)
+            )
         }
     }
 }

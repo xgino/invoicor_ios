@@ -17,6 +17,10 @@ struct ClientPickerSheet: View {
     @State private var isSaving = false
     @State private var errorMessage = ""
 
+    private var hasNewClientInput: Bool {
+        showNewClient && !(newCompanyName + newContactName + newEmail + newPhone).isEmpty
+    }
+
     private var filteredClients: [Client] {
         if searchText.isEmpty { return clients }
         let q = searchText.lowercased()
@@ -29,6 +33,9 @@ struct ClientPickerSheet: View {
 
     var body: some View {
         NavigationStack {
+            // One scroll view for search, new-client form and list, so a drag anywhere
+            // scrolls (and closes the keyboard) instead of dismissing the sheet.
+            ScrollView {
             VStack(spacing: 0) {
                 // Search
                 HStack {
@@ -68,21 +75,22 @@ struct ClientPickerSheet: View {
                         }
                     }
                     .padding(.top, 40)
-                    Spacer()
                 } else {
-                    ScrollView {
-                        VStack(spacing: 0) {
-                            ForEach(filteredClients) { client in
-                                clientRow(client)
-                                if client.id != filteredClients.last?.id {
-                                    Divider().padding(.leading, 16)
-                                }
+                    VStack(spacing: 0) {
+                        ForEach(filteredClients) { client in
+                            clientRow(client)
+                            if client.id != filteredClients.last?.id {
+                                Divider().padding(.leading, 16)
                             }
                         }
                     }
-                    .scrollDismissesKeyboard(.interactively)
                 }
             }
+            }
+            .scrollBounceBehavior(.always)
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
+            // Don't lose a half-typed new client to a stray swipe.
+            .interactiveDismissDisabled(hasNewClientInput)
             .navigationTitle("Select Client")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

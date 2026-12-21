@@ -15,7 +15,7 @@ struct ContactScreen: View {
     @State private var errorMessage = ""
 
     private let types: [(id: String, label: String, icon: String, color: Color)] = [
-        ("feature", "Feature",  "lightbulb.fill",            Theme.Colors.warning),
+        ("feature", "Feature",  "lightbulb.fill",            Theme.Colors.brand),
         ("bug",     "Bug",      "ladybug.fill",              Theme.Colors.danger),
         ("question","Question", "questionmark.circle.fill",  Theme.Colors.brand),
         ("other",   "Other",    "ellipsis.circle.fill",      Theme.Colors.textSecondary),
@@ -92,14 +92,14 @@ struct ContactScreen: View {
                     .padding(.vertical, 12)
                     .background(
                         feedbackType == type.id
-                            ? type.color.opacity(0.08)
+                            ? Theme.Colors.brandSoft   // one selected style app-wide
                             : Theme.Colors.surface,
                         in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
                             .stroke(
-                                feedbackType == type.id ? type.color.opacity(0.3) : .clear,
+                                feedbackType == type.id ? Theme.Colors.brand : .clear,
                                 lineWidth: 1.5
                             )
                     )

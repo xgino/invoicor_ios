@@ -118,7 +118,13 @@ struct HomeScreen: View {
     private var dominantCurrency: String {
         var counts: [String: Int] = [:]
         for inv in filteredInvoices { counts[inv.currency, default: 0] += 1 }
-        return counts.max(by: { $0.value < $1.value })?.key ?? selectedProfile?.defaultCurrency ?? "USD"
+        // No invoices in the period: use the selected profile, else the default (or only) profile,
+        // else the device region. Never a hard-coded "USD" (F-13).
+        return counts.max(by: { $0.value < $1.value })?.key
+            ?? selectedProfile?.defaultCurrency
+            ?? (profiles.first(where: { $0.isDefault }) ?? profiles.first)?.defaultCurrency
+            ?? Locale.current.currency?.identifier
+            ?? "EUR"
     }
 
     private var currencyInvoices: [Invoice] { filteredInvoices.filter { $0.currency == dominantCurrency } }

@@ -150,7 +150,7 @@ struct UpgradeQuizView: View {
                     
                     tierCard(
                         tier: "pro",
-                        icon: "rocket.fill",
+                        icon: "bolt.fill",   // "rocket.fill" isn't an SF Symbol (rendered empty)
                         color: Theme.Colors.brand,
                         title: "Pro",
                         subtitle: "For growing businesses"
@@ -202,7 +202,9 @@ struct UpgradeQuizView: View {
                         .appText(.bodyStrong)
                     Text(subtitle)
                         .appText(.caption)
+                        .multilineTextAlignment(.leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 Spacer()
                 

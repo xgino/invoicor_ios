@@ -23,6 +23,10 @@ struct RegisterScreen: View {
 
     var body: some View {
         NavigationStack {
+            // F-07: scrollable so the email form and "Create Account" stay reachable above the
+            // keyboard on small phones; min height keeps the centered layout when it fits.
+            GeometryReader { geo in
+            ScrollView {
             VStack(spacing: 0) {
                 Spacer()
 
@@ -83,6 +87,11 @@ struct RegisterScreen: View {
                         .foregroundStyle(Theme.Colors.brand)
                 }
                 .font(.subheadline).padding(.bottom, 32)
+            }
+            .frame(minHeight: geo.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

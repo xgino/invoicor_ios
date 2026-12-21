@@ -62,7 +62,10 @@ struct ProductFormSheet: View {
                 }
                 .padding(20)
             }
-            .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
+            .scrollBounceBehavior(.always)
+            // Don't lose typed input to a stray swipe; Cancel still closes.
+            .interactiveDismissDisabled(!(name + description + defaultPrice).isEmpty)
             .navigationTitle(isEditing ? "Edit Product" : "New Product")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

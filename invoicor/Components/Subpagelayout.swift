@@ -40,21 +40,31 @@ struct SubPageLayout<Content: View, BottomBar: View>: View {
                 }
                 .padding(.horizontal, horizontalPadding)
                 .padding(.top, 4)
-                .padding(.bottom, 120)  // Space for floating bottom bar
+                .padding(.bottom, hasBottomBar ? 24 : 40)
             }
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
 
             // MARK: - Sticky Bottom Bar
-            VStack(spacing: 0) {
-                Divider()
+            // Page-colored with a soft fade above it (no grey material band), and only
+            // when there is something in it.
+            if hasBottomBar {
                 VStack(spacing: 8) {
                     bottomBar
                 }
                 .padding(.horizontal, horizontalPadding)
-                .padding(.top, 12)
+                .padding(.top, 8)
                 .padding(.bottom, 16)
+                .background(Theme.Colors.background)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [Theme.Colors.background.opacity(0), Theme.Colors.background],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: 20)
+                        .offset(y: -20)
+                        .allowsHitTesting(false)
+                }
             }
-            .background(.ultraThinMaterial)
         }
+        .background(Theme.Colors.background)
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar(.hidden, for: .tabBar)
@@ -97,6 +107,8 @@ struct SubPageLayout<Content: View, BottomBar: View>: View {
             }
         }
     }
+
+    private var hasBottomBar: Bool { BottomBar.self != EmptyView.self }
 
     // MARK: - Responsive Padding
 

@@ -32,7 +32,7 @@ When you ship:
 
 ### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
 **What's New (draft)**
-> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A fresh look: a new animated start screen and a cleaner, calmer design throughout, and the keyboard only shows up when you need it.
+> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A fresh look: a new animated start screen and a cleaner, calmer design throughout. Typing is smoother too: the keyboard only shows up when you need it, closes when you scroll, and never makes you lose what you typed.
 
 **Changes (internal)**
 - The onboarding is now drawn from the API (`GET /accounts/onboarding/flow/`). Steps, texts and order are edited in Django admin; the app shows one page per step. The old static 2-page onboarding is removed.
@@ -63,6 +63,28 @@ When you ship:
 - **Design system rolled out to all screens:** Home, invoices, library, settings, auth, paywall quiz, sheets and shared components now use the Theme text styles, colors, cards and buttons. The settings icons are brand blue, destructive actions use `danger`, and the paywall quiz follows light/dark instead of navy.
 - **Splash:** new animated splash with the app logo. It continues seamlessly from the launch screen: a soft glow, the logo settles with a light shine, and the name fades in. Reduce Motion gets a fade only.
 - **Keyboard:** the wizard no longer opens the keyboard by itself; dragging any form (invoice, item, client, product, business profile, wizard, client picker) closes it.
+- **Re-test fixes** (`docs/qa/RETEST_REPORT_2026-12-21.md`):
+  - **Launch screen (#12, F-01):** `Info.plist` now sets `UILaunchStoryboardName = LaunchScreen`. The nested `UILaunchScreen` dict is removed, so the logo shows at launch. The splash is centered on the full screen so the logo doesn't shift.
+  - **Keyboard (F-04 to F-10):**
+    - New `formKeyboard()` in Theme: any scroll closes the keyboard, and a Done key sits above number and phone pads.
+    - Applied to all forms, including `SubPageLayout` (Business Profile and client edit, which had no keyboard handling) and Register (now scrollable on the SE).
+    - The client picker scrolls as one page.
+    - The Product, Client and picker New Client sheets can't be swiped away while they have input.
+    - The invoice "Preview & Save" bar no longer covers the field you're typing in.
+  - **Wizard (F-06, F-09, F-11, F-12, F-19, F-21):**
+    - All brand blue, with one selected style for the currency and tax chips and the payment terms.
+    - Readable unselected payment terms, including in dark mode.
+    - A brand border on the focused field.
+    - Step 1 scrolls, and Return moves to the next field.
+    - The custom tax rate opens with one tap.
+    - The header no longer overlaps scrolled content.
+  - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
+  - **Smaller fixes:**
+    - #5: no "30 seconds" in notifications.
+    - F-13: the Home revenue card uses the profile or region currency instead of "USD".
+    - F-16: the Pro icon shows (`bolt.fill`), and the tier texts are aligned.
+    - F-17: the feedback chip is blue.
+    - F-18: stronger status pills.
 - _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
 
 ### Notes for App Review (only if needed)

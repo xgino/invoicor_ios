@@ -75,7 +75,10 @@ struct ClientFormSheet: View {
                 }
                 .padding(20)
             }
-            .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
+            .scrollBounceBehavior(.always)
+            // Don't lose typed input to a stray swipe; Cancel still closes.
+            .interactiveDismissDisabled(!(companyName + contactName + email + phone + addressLine1 + city + notes).isEmpty)
             .navigationTitle(isEditing ? "Edit Client" : "New Client")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

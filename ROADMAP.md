@@ -116,6 +116,15 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 ## 💡 Ideas / Backlog (P2, after 1.7.0)
 
 - [x] **Design system rollout** (2026-12-21): every screen and shared component uses `Components/Theme.swift` (text styles, colors, cards, radius, shadows, button styles). Left raw on purpose: invoice-template thumbnails, avatar colors, the official Apple/Google sign-in looks, tiny badge fonts, the purple Upgrade/Duplicate accents.
+- [ ] **Re-test 2026-12-21 leftovers** (`docs/qa/RETEST_REPORT_2026-12-21.md`):
+  - F-15: at the largest text size, the Home period control breaks words, and the New Invoice date rows get squeezed. Use a Menu at accessibility sizes, and stack the date rows.
+  - F-14: "$0 / $54" for EUR on client detail, and mixed "€54" / "EUR 54.45". This is fix list #19.
+  - F-19: category grid on the SE: staggered card heights, and the onboarding header overlaps the title when scrolled. This is #21/#27.
+  - F-20: on the iPad, cap the welcome button width, and the copy says "iPhone".
+  - F-02: on the SE's first launch the splash once cut straight to Welcome. Watch for it.
+  - F-03: the logo height differs between the splash and Welcome.
+  - Not tested yet: the "3 invoices on us" screen, the chart compare bars, the review prompt, and choosing "Other" on the trade page.
+  - Polish: one close-button style (X vs Cancel), one phone placeholder, Return goes to the next field on Login/Register.
 - [ ] **Design QA pass:** look through every screen in light and dark mode after the migration. Things to check: Home "previous period" bars (may be too faint), the Paywall quiz (was dark, now follows light/dark), "3 invoices on us" at 34pt on small phones, and the "DEFAULT" badge (now uppercase).
 - [ ] **Tests (deferred 2026-12-21):** add an `invoicorTests` target (Swift Testing), with the contract's example JSON as test data. Cover:
   - decoding, and skipping unknown step types

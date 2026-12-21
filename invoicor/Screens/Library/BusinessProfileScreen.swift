@@ -414,7 +414,7 @@ struct TemplatePickerSheet: View {
                     }.padding(24)
                 }
             }
-            .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
+            .formKeyboard()  // Theme.swift: close on scroll + Done key
             .navigationTitle("Invoice Template").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

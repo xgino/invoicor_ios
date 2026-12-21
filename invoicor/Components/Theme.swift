@@ -290,4 +290,21 @@ extension View {
     func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
+
+    /// Standard keyboard behaviour for a form's ScrollView:
+    /// - any scroll closes the keyboard (more reliable than `.interactively`, which needs the drag
+    ///   to reach the keyboard);
+    /// - a "Done" button above the keyboard, so number and phone pads (no Return key) can close too.
+    /// Apply once per screen, on the ScrollView inside a NavigationStack (the keyboard toolbar needs one).
+    func formKeyboard() -> some View {
+        self
+            .scrollDismissesKeyboard(.immediately)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { hideKeyboard() }
+                        .fontWeight(.semibold)
+                }
+            }
+    }
 }

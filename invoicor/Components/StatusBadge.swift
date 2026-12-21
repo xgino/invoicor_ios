@@ -11,10 +11,10 @@ struct StatusBadge: View {
 
     var body: some View {
         Text(status.capitalized)
-            .font(.caption2.weight(.medium))
+            .font(.caption2.weight(.semibold))
             .padding(.horizontal, Theme.Spacing.s)
             .padding(.vertical, 3)
-            .background(color.opacity(0.15))
+            .background(color.opacity(0.18))   // F-18: a bit stronger so "Sent" reads in dark mode
             .foregroundStyle(color)
             .clipShape(Capsule())
     }

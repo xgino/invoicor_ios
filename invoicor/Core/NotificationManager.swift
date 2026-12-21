@@ -39,7 +39,7 @@ final class NotificationManager {
         schedule(
             id: "first_invoice_24h",
             title: "Your first invoice is waiting",
-            body: "It takes 30 seconds. Pick a template, add a client, tap send.",
+            body: "Pick a template, add a client, tap send.",
             delay: 24 * 60 * 60
         )
         
@@ -79,7 +79,7 @@ final class NotificationManager {
         schedule(
             id: "inactive_3d",
             title: "Got a job done recently?",
-            body: "Send the invoice now while it's fresh. Takes 30 seconds.",
+            body: "Send the invoice now while it's fresh.",
             delay: 3 * 24 * 60 * 60
         )
         

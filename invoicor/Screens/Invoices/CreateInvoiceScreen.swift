@@ -169,7 +169,7 @@ struct CreateInvoiceScreen: View {
                         .padding(.top, 16)
                         .padding(.bottom, 100)
                     }
-                    .scrollDismissesKeyboard(.interactively)  // drag the form to close the keyboard
+                    .formKeyboard()  // Theme.swift: close on scroll + Done key
 
                     VStack {
                         Spacer()
@@ -197,6 +197,9 @@ struct CreateInvoiceScreen: View {
                             .ignoresSafeArea(.all, edges: .bottom)
                         )
                     }
+                    // F-08: the bar stays at the bottom while typing (behind the keyboard)
+                    // instead of riding up and covering the field you're editing.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 }
             }
             .navigationTitle(mode.title)
