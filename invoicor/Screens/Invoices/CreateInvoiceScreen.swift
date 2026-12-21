@@ -58,6 +58,9 @@ struct CreateInvoiceScreen: View {
     @State private var issueDate = Date()
     @State private var dueDate = Date().addingTimeInterval(30 * 24 * 60 * 60)
     @State private var paymentTerms = ""
+    /// Number fields near the bottom of the form; scrolled into view when focused.
+    private enum AmountField: Hashable { case tax, discount }
+    @FocusState private var focusedAmountField: AmountField?
     @State private var currency = "USD"
     @State private var language = "en"
     @State private var templateSlug = "classic"
@@ -145,6 +148,7 @@ struct CreateInvoiceScreen: View {
                         Spacer()
                     }
                 } else {
+                    ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
                             if mode == .edit, let inv = editInvoice {
@@ -170,6 +174,16 @@ struct CreateInvoiceScreen: View {
                         .padding(.bottom, 100)
                     }
                     .formKeyboard()  // Theme.swift: close on scroll + Done key
+                    // The system scroll stops short for these fields (they end up behind the
+                    // keyboard's Done bar), so center the focused one once the keyboard is up.
+                    .onChange(of: focusedAmountField) { _, field in
+                        guard let field else { return }
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(350))
+                            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(field, anchor: .center) }
+                        }
+                    }
+                    }
 
                     VStack {
                         Spacer()
@@ -395,6 +409,7 @@ struct CreateInvoiceScreen: View {
             HStack {
                 Text("Tax Rate").appText(.detail, color: Theme.Colors.textPrimary); Spacer()
                 TextField("0", text: $taxRate)
+                    .focused($focusedAmountField, equals: .tax)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 60)
                     .padding(.horizontal, 10).padding(.vertical, 8)
                     .background(Theme.Colors.background)
@@ -402,6 +417,7 @@ struct CreateInvoiceScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                 Text("%").foregroundStyle(Theme.Colors.textSecondary)
             }
+            .id(AmountField.tax)
             Toggle("Tax Inclusive", isOn: $taxInclusive)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Discount").appText(.caption)
@@ -412,11 +428,13 @@ struct CreateInvoiceScreen: View {
             if discountType != "none" {
                 HStack {
                     TextField("0", text: $discountValue).keyboardType(.decimalPad)
+                        .focused($focusedAmountField, equals: .discount)
                         .padding(.horizontal, 12).padding(.vertical, 10)
                         .background(Theme.Colors.background).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                     Text(discountType == "percent" ? "%" : currencySymbol).foregroundStyle(Theme.Colors.textSecondary).fontWeight(.medium)
                 }
+                .id(AmountField.discount)
             }
         }
     }
