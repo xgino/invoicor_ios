@@ -481,7 +481,7 @@ struct CreateInvoiceScreen: View {
     private var notesSection: some View {
         FormSection(title: "Notes") {
             FormTextEditor(label: "", text: $notes, placeholder: "Payment instructions, thank you message…", minHeight: 80)
-            StyledFormField("Payment Link (optional)", text: $paymentUrl, placeholder: "https://")
+            StyledFormField("Payment Link (optional)", text: $paymentUrl, placeholder: "https://", keyboard: .URL, autocap: .never)
         }
     }
 

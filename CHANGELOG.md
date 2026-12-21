@@ -81,6 +81,7 @@ When you ship:
   - **Tap outside to close the keyboard, app-wide:** `KeyboardDismissOnTap` in Theme, installed once in `InvoicorApp`. It's a window-level tap recognizer that never blocks other touches, so buttons and the next field still work on the first tap. Checked in the simulator: tap on empty space, field to field, Cancel with the keyboard up, and the Done key all pass.
   - **New Invoice:** the Tax Rate and Discount fields scroll to the middle of the screen when focused, instead of hiding behind the keyboard's Done bar.
   - **New Invoice:** Cancel asks "Discard this invoice?" (Discard changes / Keep editing) when the form has unsaved edits. Untouched forms close right away. It's an alert, because on iOS 26 a confirmation dialog from a toolbar button becomes a popover without "Keep editing".
+  - **New Invoice:** the Payment Link field uses the URL keyboard, with no auto-capitalisation.
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.
