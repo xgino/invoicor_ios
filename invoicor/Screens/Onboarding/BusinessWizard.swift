@@ -191,6 +191,7 @@ struct BusinessWizard: View {
         var body: [String: Any] = [
             "company_name": name,
             "default_currency": currency,
+            "default_language": RegionDefaults.invoiceLanguage,   // #20: was never sent, so always "en"
             "default_tax_rate": Money.apiString(taxRate),   // custom rate may be typed as "21,5"
             "default_payment_terms": termsText,
             "default_due_days": dueDays,
@@ -262,6 +263,31 @@ enum RegionDefaults {
 
     /// Payment terms key used by the wizard: 14 days in NL/BE, otherwise 30.
     static var paymentTerms: String { ["NL", "BE"].contains(region) ? "14 Days" : "Net 30" }
+
+    /// Invoice languages the API can render (utils/translations.py in invoicor_api).
+    private static let supportedLanguages: Set<String> = ["en", "nl", "de", "fr", "es", "pt", "it", "pl", "sv", "da", "nb"]
+
+    /// The usual business language per region.
+    private static let regionLanguages: [String: String] = [
+        "NL": "nl", "DE": "de", "AT": "de", "FR": "fr", "LU": "fr", "ES": "es", "PT": "pt", "BR": "pt",
+        "IT": "it", "PL": "pl", "SE": "sv", "DK": "da", "NO": "nb",
+        "GB": "en", "IE": "en", "US": "en", "CA": "en", "AU": "en", "NZ": "en",
+        "MX": "es", "AR": "es", "CO": "es", "CL": "es",
+    ]
+
+    /// Default invoice language (#20, U21/I33): a Dutch business gets Dutch invoices.
+    /// Multilingual regions (BE, CH) and unknown regions use the phone's language when the API
+    /// supports it; everything else falls back to English. Changeable in Business Profile.
+    static var invoiceLanguage: String {
+        let phoneLanguage = Locale.current.language.languageCode?.identifier ?? "en"
+        switch region {
+        case "BE": return ["nl", "fr", "de"].contains(phoneLanguage) ? phoneLanguage : "nl"
+        case "CH": return ["de", "fr", "it"].contains(phoneLanguage) ? phoneLanguage : "de"
+        default:
+            if let language = regionLanguages[region] { return language }
+            return supportedLanguages.contains(phoneLanguage) ? phoneLanguage : "en"
+        }
+    }
 }
 
 // MARK: - Brand Colors

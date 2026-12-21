@@ -32,6 +32,7 @@ When you ship:
 
 ### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
 **What's New (draft)**
+> New businesses get invoices in their own language: Dutch for the Netherlands, German for Germany, and so on.
 > Amounts now look the way you write them: "€ 45,50" in the Netherlands, and you can type prices with a comma.
 > A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A fresh look: a new animated start screen and a cleaner, calmer design throughout. Typing is smoother too: the keyboard only shows up when you need it, closes when you scroll, and never makes you lose what you typed.
 
@@ -90,6 +91,7 @@ When you ship:
     - **Typed** amounts accept "45,50" and "45.50". Before, `Double("45,50")` was nil, so the price became 0.
     - **Sent** to the API always as "45.50". Before, a comma tax rate was sent raw.
     - **Dates** in invoice rows on client detail follow the region ("21 dec 2026").
+  - **Invoice language from the region (#20, U21/I33):** the wizard now sends `default_language`. It was never sent, so every new profile got "en". NL → nl, DE/AT → de, FR → fr, and so on. BE and CH use the phone language (nl/fr/de/it). Other regions use the phone language if the API supports it, else en.
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.
