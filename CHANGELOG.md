@@ -78,6 +78,7 @@ When you ship:
     - Step 1 scrolls, and Return moves to the next field.
     - The custom tax rate opens with one tap.
     - The header no longer overlaps scrolled content.
+  - **Tap outside to close the keyboard, app-wide:** `KeyboardDismissOnTap` in Theme, installed once in `InvoicorApp`. It's a window-level tap recognizer that never blocks other touches, so buttons and the next field still work on the first tap. Checked in the simulator: tap on empty space, field to field, Cancel with the keyboard up, and the Done key all pass.
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.

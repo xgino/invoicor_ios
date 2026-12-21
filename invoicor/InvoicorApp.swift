@@ -32,6 +32,7 @@ struct InvoicorApp: App {
         WindowGroup {
             RootView()
                 .tint(Theme.Colors.brand)   // system controls (links, toggles, pickers) use the brand color
+                .background(KeyboardDismissOnTap())   // Theme.swift: tap outside a field closes the keyboard
                 .onOpenURL { url in
                     GIDSignIn.sharedInstance.handle(url)
                 }

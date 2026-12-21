@@ -308,3 +308,81 @@ extension View {
             }
     }
 }
+
+// MARK: - Tap Outside to Close the Keyboard
+
+/// App-wide: tapping anywhere that isn't a text field closes the keyboard.
+/// Installed once on the root view (InvoicorApp). It adds one tap recognizer to the window,
+/// which also covers sheets and full-screen covers.
+///
+/// It never blocks other touches (cancelsTouchesInView = false, recognizes simultaneously),
+/// so the button, row or next field you tap still gets that same tap.
+/// - Taps on a text field or text view are ignored, so focus moves straight to the new field.
+/// - If the tap itself moved focus (e.g. a row that focuses its field), the keyboard stays.
+struct KeyboardDismissOnTap: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { InstallerView() }
+    func updateUIView(_ uiView: UIView, context: Context) {}
+
+    private final class InstallerView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let window { KeyboardTapHandler.shared.install(on: window) }
+        }
+    }
+}
+
+private final class KeyboardTapHandler: NSObject, UIGestureRecognizerDelegate {
+    static let shared = KeyboardTapHandler()
+
+    private var installedWindows: [ObjectIdentifier] = []
+    /// The field that was being edited when the current tap began.
+    private weak var editingAtTouchBegin: UIResponder?
+
+    func install(on window: UIWindow) {
+        let id = ObjectIdentifier(window)
+        guard !installedWindows.contains(id) else { return }
+        installedWindows.append(id)
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesBegan = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = self
+        window.addGestureRecognizer(tap)
+    }
+
+    @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
+        // Only close if something was being edited and this tap didn't move focus elsewhere.
+        guard let editing = editingAtTouchBegin, UIResponder.currentFirstResponder === editing else { return }
+        recognizer.view?.endEditing(true)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Ignore taps on (or inside) text inputs.
+        var view = touch.view
+        while let current = view {
+            if current is UITextField || current is UITextView { return false }
+            view = current.superview
+        }
+        editingAtTouchBegin = UIResponder.currentFirstResponder
+        return editingAtTouchBegin != nil
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
+}
+
+private extension UIResponder {
+    private static weak var found: UIResponder?
+
+    /// The current first responder (the active text field), if any.
+    static var currentFirstResponder: UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(captureFirstResponder), to: nil, from: nil, for: nil)
+        return found
+    }
+
+    @objc private func captureFirstResponder() { UIResponder.found = self }
+}
