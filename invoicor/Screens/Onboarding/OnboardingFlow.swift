@@ -30,6 +30,10 @@ struct OnboardingFlow: View {
     @State private var showLogin = false
     /// Edge the next page slides in from (trailing = forward, leading = back).
     @State private var insertionEdge: Edge = .trailing
+    /// True while a finger is dragging (> 10 pt), so a swipe never counts as a tap.
+    @State private var isDragging = false
+    /// When the last drag ended; taps right after a drag are ignored too.
+    @State private var lastDragEnd = Date.distantPast
 
     var body: some View {
         ZStack {
@@ -149,6 +153,9 @@ struct OnboardingFlow: View {
     // MARK: Navigation
 
     private func select(_ option: FlowOption, on page: FlowPage) {
+        // T1: a swipe that starts on an option must not select it. The button fires on
+        // release, which can come just before or just after the drag ends.
+        guard !isDragging, Date().timeIntervalSince(lastDragEnd) > 0.35 else { return }
         let autoAdvance = withAnimation(.snappy) { ob.select(option, on: page) }
         guard autoAdvance else { return }
         // Short pause so the user sees their choice highlighted before moving on.
@@ -181,8 +188,13 @@ struct OnboardingFlow: View {
 
     /// Swipe left = forward (only when the page allows it), swipe right = back.
     private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 30)
+        DragGesture(minimumDistance: 10)
+            .onChanged { _ in
+                if !isDragging { isDragging = true }
+            }
             .onEnded { value in
+                isDragging = false
+                lastDragEnd = Date()
                 let dx = value.translation.width
                 guard abs(dx) > abs(value.translation.height) * 1.5 else { return }
                 if dx < -60, let page = ob.currentPage, ob.canContinue(page) {

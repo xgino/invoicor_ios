@@ -84,10 +84,14 @@ struct MainTabView: View {
     @State private var showCreate = false
     @State private var showReviewGate = false
     @State private var showTrialOffer = false
+    /// Bumped after the create flow closes, so Home reloads (onAppear doesn't fire under a cover).
+    @State private var homeRefreshTrigger = 0
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack { HomeScreen(onCreateInvoice: { showCreate = true }) }
+            NavigationStack {
+                HomeScreen(onCreateInvoice: { showCreate = true }, refreshTrigger: homeRefreshTrigger)
+            }
                 .tabItem { Image(systemName: "house.fill"); Text("Home") }
                 .tag(0)
 
@@ -146,6 +150,7 @@ struct MainTabView: View {
     /// After the create flow closes: refresh usage, and with `afterFirstInvoice`
     /// show the trial offer once the user has at least one saved invoice.
     private func handleCreateDismissed() async {
+        homeRefreshTrigger += 1   // T2/I28: Home reloads its invoices too
         await auth.refreshMe()
         guard AppConfig.onboardingPaywallPosition == .afterFirstInvoice,
               !UserDefaults.standard.bool(forKey: "seen_trial_offer"),

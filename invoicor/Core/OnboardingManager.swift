@@ -131,6 +131,21 @@ struct FlowOption: Decodable, Sendable, Identifiable {
         case id, label, icon, labelSingular, labelPlural, templateId, sampleItems, subOptions
     }
 
+    /// The "Other" choice the app adds to every trade page (U1). No labels, template
+    /// or items of its own, so tokens, template and sample items fall back to the category.
+    static let otherTrade = FlowOption(id: "other", label: "Other", icon: "ellipsis")
+
+    init(id: String, label: String, icon: String?) {
+        self.id = id
+        self.label = label
+        self.icon = icon
+        labelSingular = nil
+        labelPlural = nil
+        templateId = nil
+        sampleItems = []
+        subOptions = []
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -438,7 +453,11 @@ final class OnboardingManager {
 
     /// Options to show on a page, in display order.
     func options(for page: FlowPage) -> [FlowOption] {
-        if let parent = page.parent { return parent.subOptions }
+        if let parent = page.parent {
+            // Always offer "Other" last, so people whose trade isn't listed don't pick a wrong one.
+            let hasOther = parent.subOptions.contains { $0.id == FlowOption.otherTrade.id }
+            return hasOther ? parent.subOptions : parent.subOptions + [FlowOption.otherTrade]
+        }
         guard let order = optionOrder[page.step.id] else { return page.step.options }
         return order.compactMap { id in page.step.options.first { $0.id == id } }
     }

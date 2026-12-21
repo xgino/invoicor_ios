@@ -41,6 +41,11 @@ When you ship:
 - Category → trade sub-page, `{sub:…}` tokens with fallback text, shuffled options with "Something else" last.
 - The chosen template and sample items are saved for the first invoice (used in build step 4).
 - Onboarding events are recorded in the app: every page view, answer, skip, back, start/finish and the onboarding paywall (viewed, closed, trial started, purchase failed, restore). They're queued and sent to `POST /accounts/onboarding/events/` (contract §8); while the API returns 404 the batches are dropped.
+- QA fix list tier 1 (`docs/qa/FIX_LIST_2026-12-21.md`):
+  - #1 a swipe no longer selects an option
+  - #2 the dashboard reloads after the first invoice, and the "Create your first invoice" card only shows with 0 invoices
+  - #3 wizard defaults from the region (NL: 21% VAT, 14 days; new 14-day option)
+  - #4 "Other" is always offered last on the trade page
 - _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
 
 ### Notes for App Review (only if needed)

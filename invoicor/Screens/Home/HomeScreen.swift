@@ -9,6 +9,8 @@ import Charts
 struct HomeScreen: View {
     /// Opens the create flow (owned by MainTabView). Used by the empty-state CTA.
     var onCreateInvoice: () -> Void = {}
+    /// Changes when MainTabView wants a reload (e.g. after the create flow closes).
+    var refreshTrigger: Int = 0
     var auth = AuthManager.shared
     @State private var invoices: [Invoice] = []
     @State private var profiles: [BusinessProfile] = []
@@ -340,7 +342,7 @@ struct HomeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 headerSection
-                if hasLoadedOnce && invoices.isEmpty { firstInvoiceCard }
+                if showsFirstInvoiceCard { firstInvoiceCard }
                 filterBar
                 statsRow
                 insightsRow
@@ -359,16 +361,24 @@ struct HomeScreen: View {
             Task { await loadData() }
         }
         .refreshable { await loadData() }
+        .onChange(of: refreshTrigger) { _, _ in
+            Task { await loadData() }
+        }
     }
 
     // MARK: - First Invoice CTA
+
+    /// Only for a user with no invoices at all: the loaded list and the server count must agree (T2).
+    private var showsFirstInvoiceCard: Bool {
+        hasLoadedOnce && invoices.isEmpty && (auth.usage?.invoicesTotal ?? 0) == 0
+    }
 
     /// Brand-new user: one clear next step at the top instead of an empty dashboard (I24).
     private var firstInvoiceCard: some View {
         VStack(spacing: 12) {
             Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(.tint)
             Text("No invoices yet").font(.headline)
-            Text("Your first one takes about a minute.")
+            Text("Pick a client, add your items, send.")
                 .font(.subheadline).foregroundStyle(.secondary)
             ButtonPrimary(title: "Create your first invoice") { onCreateInvoice() }
         }

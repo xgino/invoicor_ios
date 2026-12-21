@@ -125,6 +125,7 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
   - multi-choice min/max
   - loader fallback on 404/400/429/timeout/empty `steps`
   - later: the amount parser (I11) and the money formatter (I18)
+  - UI test (fix list #1): swipe left/right starting on an option on every choice page → the stored answer doesn't change
 
 - [ ] **I33** Region defaults: NL → 21% tax, Dutch invoice language, local phone placeholder; shorter wizard headline; pin step-3 buttons
 - [ ] **I18** Money format: no "$0"/USD before first invoice; "€14,52" not "EUR 14.52" / "€15"

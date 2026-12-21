@@ -23,7 +23,7 @@ struct BusinessWizard: View {
     // Step 3
     @State private var currency = "USD"
     @State private var taxRate = ""
-    @State private var paymentTerms = "Net 30"
+    @State private var paymentTerms = ""
 
     @State private var isSaving = false
     @State private var errorMessage = ""
@@ -151,6 +151,9 @@ struct BusinessWizard: View {
         }
         .onAppear {
             currency = Locale.current.currency?.identifier ?? "USD"
+            // U15/I33: tax and terms from the region (NL: 21%, 14 days), never 0% by default for NL.
+            if taxRate.isEmpty { taxRate = RegionDefaults.taxRate }
+            if paymentTerms.isEmpty { paymentTerms = RegionDefaults.paymentTerms }
             withAnimation(.easeInOut(duration: 8).repeatForever(autoreverses: true)) {
                 bgPhase = .pi * 2
             }
@@ -249,6 +252,25 @@ struct BusinessWizard: View {
             }
         }
     }
+}
+
+// MARK: - Region Defaults
+
+/// Starting values for the wizard, from the phone's region. The user can change them.
+/// Standard VAT rates; Gin verifies per country before relying on them.
+enum RegionDefaults {
+    private static var region: String { Locale.current.region?.identifier ?? "" }
+
+    private static let vatRates: [String: String] = [
+        "NL": "21", "BE": "21", "DE": "19", "FR": "20", "ES": "21", "IT": "22",
+        "AT": "20", "IE": "23", "PT": "23", "LU": "17", "GB": "20",
+    ]
+
+    /// Default tax rate as entered in the form ("21"), or "0" when the region is unknown.
+    static var taxRate: String { vatRates[region] ?? "0" }
+
+    /// Payment terms key used by the wizard: 14 days in NL/BE, otherwise 30.
+    static var paymentTerms: String { ["NL", "BE"].contains(region) ? "14 Days" : "Net 30" }
 }
 
 // MARK: - Brand Colors
@@ -466,6 +488,7 @@ private struct WizardStepThree: View {
     // Payment terms with professional descriptions
     private let termOptions: [(key: String, label: String, desc: String)] = [
         ("Due on Receipt", "Immediate", "Pay upon receipt"),
+        ("14 Days", "14 Days", "Due within 14 days"),
         ("Net 15", "15 Days", "Due within 15 days"),
         ("Net 30", "30 Days", "Due within 30 days"),
         ("Net 60", "60 Days", "Due within 60 days"),
