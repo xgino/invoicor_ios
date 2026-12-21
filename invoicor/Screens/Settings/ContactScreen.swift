@@ -15,10 +15,10 @@ struct ContactScreen: View {
     @State private var errorMessage = ""
 
     private let types: [(id: String, label: String, icon: String, color: Color)] = [
-        ("feature", "Feature",  "lightbulb.fill",            .yellow),
-        ("bug",     "Bug",      "ladybug.fill",              .red),
-        ("question","Question", "questionmark.circle.fill",  .blue),
-        ("other",   "Other",    "ellipsis.circle.fill",      .gray),
+        ("feature", "Feature",  "lightbulb.fill",            Theme.Colors.warning),
+        ("bug",     "Bug",      "ladybug.fill",              Theme.Colors.danger),
+        ("question","Question", "questionmark.circle.fill",  Theme.Colors.brand),
+        ("other",   "Other",    "ellipsis.circle.fill",      Theme.Colors.textSecondary),
     ]
 
     var body: some View {
@@ -30,8 +30,7 @@ struct ContactScreen: View {
                 // Header
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Help us improve Invoicor")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .appText(.detail)
                 }
 
                 // Type selector
@@ -46,10 +45,9 @@ struct ContactScreen: View {
                 // Info
                 HStack(spacing: 8) {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.Colors.textTertiary)
                     Text("Device info is included automatically to help us investigate.")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
                 }
 
                 if !errorMessage.isEmpty {
@@ -86,26 +84,25 @@ struct ContactScreen: View {
                     VStack(spacing: 6) {
                         Image(systemName: type.icon)
                             .font(.body)
-                            .foregroundStyle(feedbackType == type.id ? type.color : .secondary)
+                            .foregroundStyle(feedbackType == type.id ? type.color : Theme.Colors.textSecondary)
                         Text(type.label)
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(feedbackType == type.id ? .primary : .secondary)
+                            .appText(.caption, color: feedbackType == type.id ? Theme.Colors.textPrimary : Theme.Colors.textSecondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background(
                         feedbackType == type.id
                             ? type.color.opacity(0.08)
-                            : Color(.systemGray6).opacity(0.7)
+                            : Theme.Colors.surface,
+                        in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10)
+                        RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
                             .stroke(
                                 feedbackType == type.id ? type.color.opacity(0.3) : .clear,
                                 lineWidth: 1.5
                             )
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
                 .buttonStyle(.plain)
             }
@@ -118,15 +115,14 @@ struct ContactScreen: View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 56))
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.Colors.success)
             Text("Thanks!")
-                .font(.title2.weight(.bold))
+                .appText(.title)
             Text("We'll review your feedback shortly.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground).opacity(0.97))
+        .background(Theme.Colors.background.opacity(0.97))
         .transition(.opacity)
     }
 

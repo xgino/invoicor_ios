@@ -117,30 +117,29 @@ struct InvoiceListScreen: View {
             // Search + filter button
             HStack(spacing: 8) {
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField("Search invoices…", text: $searchText).autocorrectionDisabled()
                     if !searchText.isEmpty {
                         Button { searchText = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color(.systemGray6))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .themeCard(radius: Theme.Radius.s)
 
                 // Filter button with badge
                 Button { showFilters.toggle() } label: {
                     ZStack(alignment: .topTrailing) {
                         Image(systemName: showFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                             .font(.title3)
-                            .foregroundStyle(activeFilterCount > 0 || showFilters ? .blue : .secondary)
+                            .foregroundStyle(activeFilterCount > 0 || showFilters ? Theme.Colors.brand : Theme.Colors.textSecondary)
                         if activeFilterCount > 0 {
                             Text("\(activeFilterCount)")
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.Colors.onBrand)
                                 .frame(width: 14, height: 14)
-                                .background(Color.blue)
+                                .background(Theme.Colors.brand)
                                 .clipShape(Circle())
                                 .offset(x: 4, y: -4)
                         }
@@ -164,13 +163,13 @@ struct InvoiceListScreen: View {
                 filterPanel
             }
 
-            Divider()
+            Theme.Colors.stroke.frame(height: 1)
 
             // Results count
             if !isLoading {
                 HStack {
                     Text("\(filteredInvoices.count) invoice\(filteredInvoices.count == 1 ? "" : "s")")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
                     Spacer()
                     if activeFilterCount > 0 {
                         Button {
@@ -180,7 +179,7 @@ struct InvoiceListScreen: View {
                                 sortBy = .newest
                             }
                         } label: {
-                            Text("Clear filters").font(.caption).foregroundStyle(.blue)
+                            Text("Clear filters").appText(.caption, color: Theme.Colors.brand)
                         }
                     }
                 }
@@ -233,7 +232,7 @@ struct InvoiceListScreen: View {
             // Business profile filter
             if profiles.count > 1 {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Business").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Text("Business").appText(.caption)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             filterChip(label: "All", isActive: selectedProfileId == nil) {
@@ -255,7 +254,7 @@ struct InvoiceListScreen: View {
             // Client filter
             if !clientNames.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Client").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    Text("Client").appText(.caption)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             filterChip(label: "All", isActive: selectedClientName == nil) {
@@ -273,7 +272,7 @@ struct InvoiceListScreen: View {
 
             // Sort
             VStack(alignment: .leading, spacing: 6) {
-                Text("Sort by").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                Text("Sort by").appText(.caption)
                 HStack(spacing: 6) {
                     ForEach(SortOption.allCases, id: \.self) { option in
                         filterChip(label: option.rawValue, isActive: sortBy == option) {
@@ -284,7 +283,7 @@ struct InvoiceListScreen: View {
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
-        .background(Color(.systemGray6).opacity(0.5))
+        .background(Theme.Colors.surface.opacity(0.5))
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
@@ -299,13 +298,13 @@ struct InvoiceListScreen: View {
                 if count > 0 && filter != "all" {
                     Text("\(count)")
                         .font(.caption2.weight(.bold))
-                        .foregroundColor(isActive ? .blue : Color(.tertiaryLabel))
+                        .foregroundColor(isActive ? Theme.Colors.brand : Theme.Colors.textTertiary)
                 }
             }
             .font(.subheadline.weight(isActive ? .semibold : .regular))
             .padding(.horizontal, 14).padding(.vertical, 7)
-            .background(isActive ? Color.blue.opacity(0.1) : Color(.systemGray6))
-            .foregroundStyle(isActive ? .blue : .primary)
+            .background(isActive ? Theme.Colors.brandSoft : Theme.Colors.surface)
+            .foregroundStyle(isActive ? Theme.Colors.brand : Theme.Colors.textPrimary)
             .clipShape(Capsule())
         }
     }
@@ -322,10 +321,10 @@ struct InvoiceListScreen: View {
             Text(label)
                 .font(.caption.weight(isActive ? .semibold : .regular))
                 .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(isActive ? Color.blue.opacity(0.12) : Color(.systemGray6))
-                .foregroundStyle(isActive ? .blue : .primary)
+                .background(isActive ? Theme.Colors.brandSoft : Theme.Colors.surface)
+                .foregroundStyle(isActive ? Theme.Colors.brand : Theme.Colors.textPrimary)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(isActive ? Color.blue.opacity(0.3) : .clear, lineWidth: 1))
+                .overlay(Capsule().stroke(isActive ? Theme.Colors.brand.opacity(0.3) : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }

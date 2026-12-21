@@ -69,7 +69,7 @@ struct ClientFormSheet: View {
                     if isEditing {
                         Button(role: .destructive) { deleteAndDismiss() } label: {
                             HStack(spacing: 8) { Image(systemName: "trash"); Text("Delete Client") }
-                                .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .appText(.detail, color: Theme.Colors.danger).frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
                     }
                 }

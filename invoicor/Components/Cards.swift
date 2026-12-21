@@ -2,7 +2,7 @@
 // All card/row components for lists and dashboards.
 //
 // Usage:
-//   StatCard(title: "Paid", value: "$4,500", color: .green)
+//   StatCard(title: "Paid", value: "$4,500", color: Theme.Colors.success)
 //   InvoiceRow(invoice: someInvoice)
 //   ClientRow(client: someClient)
 import SwiftUI
@@ -12,22 +12,18 @@ import SwiftUI
 struct StatCard: View {
     let title: String
     let value: String
-    var color: Color = .primary
+    var color: Color = Theme.Colors.textPrimary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             Text(value)
-                .font(.title3)
-                .fontWeight(.semibold)
-                .foregroundStyle(color)
+                .appText(.headline, color: color)
         }
         .frame(minWidth: 100, alignment: .leading)
-        .padding(12)
-        .background(Color(.systemGray6))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(Theme.Spacing.m)
+        .themeCard(radius: Theme.Radius.m)
     }
 }
 
@@ -40,17 +36,15 @@ struct InvoiceRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(invoice.clientName)
-                    .font(.body)
+                    .appText(.body)
                     .lineLimit(1)
                 Text(invoice.invoiceNumber)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .appText(.caption)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(invoice.totalFormatted)
-                    .font(.body)
-                    .fontWeight(.medium)
+                    .appText(.bodyStrong)
                 StatusBadge(status: invoice.status)
             }
         }
@@ -66,12 +60,11 @@ struct ClientRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(client.displayName)
-                .font(.body)
+                .appText(.body)
                 .lineLimit(1)
             if !client.email.isEmpty {
                 Text(client.email)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .appText(.caption)
                     .lineLimit(1)
             }
         }

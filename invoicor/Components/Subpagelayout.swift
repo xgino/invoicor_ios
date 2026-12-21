@@ -68,21 +68,20 @@ struct SubPageLayout<Content: View, BottomBar: View>: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.Colors.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(Color(.systemGray6))
+                    .background(Theme.Colors.surface)
                     .clipShape(Circle())
             }
 
             // Title
             VStack(spacing: 1) {
                 Text(title)
-                    .font(.headline)
+                    .appText(.headline)
                     .lineLimit(1)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .appText(.caption)
                         .lineLimit(1)
                 }
             }
@@ -145,22 +144,17 @@ struct FormSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .textCase(.uppercase)
-                .tracking(0.5)
+                .appText(.label)
 
             VStack(spacing: 14) {
                 content
             }
             .padding(16)
-            .background(Color(.systemGray6).opacity(0.7))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .themeCard(radius: Theme.Radius.m)
 
             if let footer {
                 Text(footer)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .appText(.caption, color: Theme.Colors.textTertiary)
                     .padding(.horizontal, 4)
             }
         }
@@ -184,8 +178,8 @@ struct InlineBanner: View {
         }
         var color: Color {
             switch self {
-            case .success: return .green
-            case .error: return .red
+            case .success: return Theme.Colors.success
+            case .error: return Theme.Colors.danger
             }
         }
     }
@@ -195,13 +189,12 @@ struct InlineBanner: View {
             Image(systemName: style.icon)
                 .foregroundStyle(style.color)
             Text(message)
-                .font(.callout)
-                .foregroundStyle(style.color)
+                .appText(.body, color: style.color)
             Spacer()
         }
         .padding(12)
         .background(style.color.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }

@@ -101,33 +101,33 @@ struct AddItemSheet: View {
                     HStack(spacing: 12) {
                         StyledFormField("Quantity", text: $quantity, placeholder: "1", keyboard: .decimalPad)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Unit Price").font(.caption).foregroundStyle(.secondary)
+                            Text("Unit Price").appText(.caption)
                             HStack(spacing: 6) {
                                 Text(currencySymbol)
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.Colors.textSecondary)
                                     .fontWeight(.medium)
                                 TextField("0.00", text: $unitPrice)
                                     .keyboardType(.decimalPad)
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(Color(.systemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
+                            .background(Theme.Colors.background)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                         }
                     }
 
                     if amount > 0 {
                         HStack {
-                            Text("Line Total").foregroundStyle(.secondary)
+                            Text("Line Total").appText(.body, color: Theme.Colors.textSecondary)
                             Spacer()
                             Text("\(currencySymbol)\(String(format: "%.2f", amount))")
-                                .font(.title3.weight(.semibold))
+                                .appText(.headline)
                         }
                         .padding(12)
-                        .background(Color(.systemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
+                        .background(Theme.Colors.background)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                     }
                 }
 
@@ -136,12 +136,12 @@ struct AddItemSheet: View {
                     Toggle(isOn: $saveAsProduct) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Save for later")
-                                .font(.subheadline)
+                                .appText(.detail, color: Theme.Colors.textPrimary)
                             Text(isModifiedFromSaved ? "Save as a new product" : "Add to your saved items for quick reuse")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .appText(.caption)
                         }
                     }
+                    .tint(Theme.Colors.brand)
                     .padding(.horizontal, 4)
                 }
 
@@ -170,21 +170,20 @@ struct AddItemSheet: View {
                 VStack(spacing: 16) {
                     Spacer()
                     Image(systemName: "archivebox")
-                        .font(.system(size: 44)).foregroundStyle(.secondary)
-                    Text("No saved items").font(.headline)
+                        .font(.system(size: 44)).foregroundStyle(Theme.Colors.textSecondary)
+                    Text("No saved items").appText(.headline)
                     Text("Create a custom item and toggle \"Save for later\" to build your product library.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .appText(.detail)
                         .multilineTextAlignment(.center).padding(.horizontal, 32)
                     Spacer()
                 }
             } else {
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField("Search saved items…", text: $searchText).autocorrectionDisabled()
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color(.systemGray6))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .themeCard(radius: Theme.Radius.s)
                 .padding(.horizontal, 20).padding(.top, 8)
 
                 if isLoadingProducts {
@@ -209,21 +208,21 @@ struct AddItemSheet: View {
         Button { selectProduct(product) } label: {
             HStack(spacing: 12) {
                 Image(systemName: "cube.box")
-                    .font(.body).foregroundStyle(.blue)
+                    .font(.body).foregroundStyle(Theme.Colors.brand)
                     .frame(width: 36, height: 36)
-                    .background(Color.blue.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .background(Theme.Colors.brandSoft)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(product.name)
-                        .font(.body.weight(.medium)).foregroundStyle(.primary)
+                        .appText(.bodyStrong)
                     if !product.description.isEmpty {
                         Text(product.description)
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .appText(.caption).lineLimit(1)
                     }
                 }
                 Spacer()
                 Text("\(currencySymbol)\(product.defaultPrice)")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.Colors.textPrimary)
             }
             .padding(.vertical, 14).padding(.horizontal, 20)
             .contentShape(Rectangle())

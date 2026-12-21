@@ -11,9 +11,8 @@ struct StatusBadge: View {
 
     var body: some View {
         Text(status.capitalized)
-            .font(.caption2)
-            .fontWeight(.medium)
-            .padding(.horizontal, 8)
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, Theme.Spacing.s)
             .padding(.vertical, 3)
             .background(color.opacity(0.15))
             .foregroundStyle(color)
@@ -22,12 +21,12 @@ struct StatusBadge: View {
 
     private var color: Color {
         switch status.lowercased() {
-        case "draft":     return .gray
-        case "sent":      return .blue
-        case "paid":      return .green
-        case "overdue":   return .red
-        case "cancelled": return .secondary
-        default:          return .gray
+        case "draft":     return Theme.Colors.textSecondary
+        case "sent":      return Theme.Colors.brand
+        case "paid":      return Theme.Colors.success
+        case "overdue":   return Theme.Colors.danger
+        case "cancelled": return Theme.Colors.textTertiary
+        default:          return Theme.Colors.textSecondary
         }
     }
 }

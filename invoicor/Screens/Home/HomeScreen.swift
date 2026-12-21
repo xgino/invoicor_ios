@@ -214,10 +214,10 @@ struct HomeScreen: View {
             if showCompare, let pct = changePercent(current: current, previous: previous) {
                 Text(pct >= 0 ? "+\(String(format: "%.0f", pct))%" : "\(String(format: "%.0f", pct))%")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(pct >= 0 ? .green : .red)
+                    .foregroundStyle(pct >= 0 ? Theme.Colors.success : Theme.Colors.danger)
                     .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background((pct >= 0 ? Color.green : Color.red).opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .background((pct >= 0 ? Theme.Colors.success : Theme.Colors.danger).opacity(0.1))
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             }
         }
     }
@@ -384,7 +384,7 @@ struct HomeScreen: View {
     /// Brand-new user: one clear next step at the top instead of an empty dashboard (I24).
     private var firstInvoiceCard: some View {
         VStack(spacing: 12) {
-            Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(.tint)
+            Image(systemName: "doc.badge.plus").font(.largeTitle).foregroundStyle(Theme.Colors.brand)
             Text("No invoices yet").appText(.headline)
             Text("Pick a client, add your items, send.").appText(.subtitle)
             ButtonPrimary(title: "Create your first invoice") { onCreateInvoice() }
@@ -398,9 +398,9 @@ struct HomeScreen: View {
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(greetingText).font(.subheadline).foregroundStyle(.secondary)
+            Text(greetingText).appText(.detail)
             if let usage = auth.usage {
-                Text(usageLabel(usage)).font(.caption).foregroundStyle(.tertiary)
+                Text(usageLabel(usage)).appText(.caption, color: Theme.Colors.textTertiary)
             }
         }
     }
@@ -442,15 +442,14 @@ struct HomeScreen: View {
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 7)
-                            .background(timeRange == range ? Color.blue : Color.clear)
-                            .foregroundStyle(timeRange == range ? .white : .secondary)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .background(timeRange == range ? Theme.Colors.brand : Color.clear)
+                            .foregroundStyle(timeRange == range ? Theme.Colors.onBrand : Theme.Colors.textSecondary)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
                 }
             }
             .padding(3)
-            .background(Color(.systemGray5).opacity(0.5))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .themeCard(radius: Theme.Radius.s)
         }
     }
 
@@ -462,10 +461,10 @@ struct HomeScreen: View {
             Text(label)
                 .font(.caption.weight(isActive ? .semibold : .regular))
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(isActive ? Color.blue.opacity(0.12) : Color(.systemGray6))
-                .foregroundStyle(isActive ? .blue : .primary)
+                .background(isActive ? Theme.Colors.brandSoft : Theme.Colors.surface)
+                .foregroundStyle(isActive ? Theme.Colors.brand : Theme.Colors.textPrimary)
                 .clipShape(Capsule())
-                .overlay(Capsule().stroke(isActive ? Color.blue.opacity(0.3) : .clear, lineWidth: 1))
+                .overlay(Capsule().stroke(isActive ? Theme.Colors.brand.opacity(0.3) : .clear, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -478,35 +477,35 @@ struct HomeScreen: View {
                 // Paid
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Paid").font(.caption).foregroundStyle(.secondary)
+                        Text("Paid").appText(.caption)
                         Spacer()
                         changeBadge(paidTotal, prevPaidTotal)
                     }
                     Text("\(currencySymbol)\(fmtC(paidTotal))")
-                        .font(.title3.weight(.semibold)).foregroundStyle(.green)
+                        .appText(.headline, color: Theme.Colors.success)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                .background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 12))
+                .themeCard(radius: Theme.Radius.m)
 
                 // Unpaid (clearer than "outstanding")
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Unpaid").font(.caption).foregroundStyle(.secondary)
+                        Text("Unpaid").appText(.caption)
                         Spacer()
                         changeBadge(unpaid, prevUnpaid)
                     }
                     Text(unpaid > 0 ? "\(currencySymbol)\(fmtC(unpaid))" : "None")
-                        .font(.title3.weight(.semibold)).foregroundStyle(unpaid > 0 ? .orange : .secondary)
+                        .appText(.headline, color: unpaid > 0 ? Theme.Colors.warning : Theme.Colors.textSecondary)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                .background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 12))
+                .themeCard(radius: Theme.Radius.m)
             }
 
             if excludedCount > 0 {
                 Text("\(excludedCount) invoice\(excludedCount == 1 ? "" : "s") in other currencies not included")
-                    .font(.caption2).foregroundStyle(.tertiary)
+                    .appText(.caption, color: Theme.Colors.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -519,7 +518,7 @@ struct HomeScreen: View {
             // Collection rate
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Collection").font(.caption).foregroundStyle(.secondary)
+                    Text("Collection").appText(.caption)
                     Spacer()
                     if showCompare {
                         changeBadge(collectionRate, prevCollectionRate)
@@ -527,18 +526,17 @@ struct HomeScreen: View {
                 }
                 HStack(spacing: 4) {
                     Text("\(String(format: "%.0f", collectionRate))%")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(collectionRate >= 80 ? .green : collectionRate >= 50 ? .orange : .red)
-                    Text("paid").font(.caption2).foregroundStyle(.tertiary)
+                        .appText(.headline, color: collectionRate >= 80 ? Theme.Colors.success : collectionRate >= 50 ? Theme.Colors.warning : Theme.Colors.danger)
+                    Text("paid").appText(.caption, color: Theme.Colors.textTertiary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-            .background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 12))
+            .themeCard(radius: Theme.Radius.m)
 
             // Avg days to get paid
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Avg. to paid").font(.caption).foregroundStyle(.secondary)
+                    Text("Avg. to paid").appText(.caption)
                     Spacer()
                     if showCompare, let curr = avgPaymentDays, let prev = prevAvgPaymentDays {
                         // Lower is better for payment days, so invert the color
@@ -546,26 +544,25 @@ struct HomeScreen: View {
                         if let pct {
                             Text(pct >= 0 ? "+\(String(format: "%.0f", pct))%" : "\(String(format: "%.0f", pct))%")
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(pct <= 0 ? .green : .red)
+                                .foregroundStyle(pct <= 0 ? Theme.Colors.success : Theme.Colors.danger)
                                 .padding(.horizontal, 5).padding(.vertical, 2)
-                                .background((pct <= 0 ? Color.green : Color.red).opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .background((pct <= 0 ? Theme.Colors.success : Theme.Colors.danger).opacity(0.1))
+                                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         }
                     }
                 }
                 HStack(spacing: 4) {
                     if let days = avgPaymentDays {
                         Text("\(days)")
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(days <= 14 ? .green : days <= 30 ? .blue : .orange)
-                        Text("days").font(.caption2).foregroundStyle(.tertiary)
+                            .appText(.headline, color: days <= 14 ? Theme.Colors.success : days <= 30 ? Theme.Colors.brand : Theme.Colors.warning)
+                        Text("days").appText(.caption, color: Theme.Colors.textTertiary)
                     } else {
-                        Text("--").font(.title3.weight(.semibold)).foregroundStyle(.tertiary)
+                        Text("--").appText(.headline, color: Theme.Colors.textTertiary)
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-            .background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 12))
+            .themeCard(radius: Theme.Radius.m)
         }
     }
 
@@ -574,7 +571,7 @@ struct HomeScreen: View {
     private var revenueCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("REVENUE").font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.5)
+                Text("REVENUE").appText(.label)
                 Spacer()
 
                 // Compare toggle
@@ -587,49 +584,49 @@ struct HomeScreen: View {
                                 .font(.caption)
                             Text("Compare").font(.caption2.weight(.medium))
                         }
-                        .foregroundStyle(showCompare ? .blue : .secondary)
+                        .foregroundStyle(showCompare ? Theme.Colors.brand : Theme.Colors.textSecondary)
                         .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(showCompare ? Color.blue.opacity(0.1) : Color(.systemGray6))
+                        .background(showCompare ? Theme.Colors.brandSoft : Theme.Colors.surface)
                         .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
 
-                Text(dominantCurrency).font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                Text(dominantCurrency).appText(.caption, color: Theme.Colors.textTertiary)
             }
 
             // Compare label
             if showCompare && timeRange != .all {
                 HStack(spacing: 12) {
                     HStack(spacing: 4) {
-                        Circle().fill(Color.blue).frame(width: 6, height: 6)
-                        Text("Current").font(.caption2).foregroundStyle(.secondary)
+                        Circle().fill(Theme.Colors.brand).frame(width: 6, height: 6)
+                        Text("Current").appText(.caption)
                     }
                     HStack(spacing: 4) {
-                        Circle().fill(Color(.systemGray4)).frame(width: 6, height: 6)
-                        Text(previousPeriodLabel).font(.caption2).foregroundStyle(.tertiary)
+                        Circle().fill(Theme.Colors.textTertiary).frame(width: 6, height: 6)
+                        Text(previousPeriodLabel).appText(.caption, color: Theme.Colors.textTertiary)
                     }
                 }
             }
 
             if revenueChartData.allSatisfy({ $0.amount == 0 }) && (!showCompare || prevChartData.allSatisfy({ $0.amount == 0 })) {
                 VStack(spacing: 8) {
-                    Image(systemName: "chart.bar").font(.title2).foregroundStyle(.tertiary)
-                    Text("Revenue appears when invoices are paid").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "chart.bar").font(.title2).foregroundStyle(Theme.Colors.textTertiary)
+                    Text("Revenue appears when invoices are paid").appText(.caption, color: Theme.Colors.textTertiary)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 24)
             } else {
                 Chart {
                     ForEach(revenueChartData) { item in
                         BarMark(x: .value("Period", item.label), y: .value("Revenue", item.amount))
-                            .foregroundStyle(LinearGradient(colors: [.blue, .blue.opacity(0.4)], startPoint: .top, endPoint: .bottom))
+                            .foregroundStyle(LinearGradient(colors: [Theme.Colors.brand, Theme.Colors.brand.opacity(0.4)], startPoint: .top, endPoint: .bottom))
                             .cornerRadius(4)
                             .position(by: .value("Type", "current"))
                     }
                     if showCompare {
                         ForEach(prevChartData) { item in
                             BarMark(x: .value("Period", item.label), y: .value("Revenue", item.amount))
-                                .foregroundStyle(Color(.systemGray4).opacity(0.6))
+                                .foregroundStyle(Theme.Colors.stroke)
                                 .cornerRadius(4)
                                 .position(by: .value("Type", "previous"))
                         }
@@ -639,41 +636,39 @@ struct HomeScreen: View {
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
                         AxisValueLabel {
-                            if let amt = value.as(Double.self) { Text("\(currencySymbol)\(fmtC(amt))").font(.caption2) }
+                            if let amt = value.as(Double.self) { Text("\(currencySymbol)\(fmtC(amt))").appText(.caption) }
                         }
                     }
                 }
             }
         }
         .padding(14)
-        .background(Color(.systemGray6).opacity(0.7))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .themeCard(radius: Theme.Radius.m)
     }
 
     // MARK: - Top Clients
 
     private var topClientsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("TOP CLIENTS").font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.5)
+            Text("TOP CLIENTS").appText(.label)
             ForEach(Array(topClients.enumerated()), id: \.offset) { index, client in
                 HStack(spacing: 10) {
                     Text("\(index + 1)")
-                        .font(.caption2.weight(.bold)).foregroundStyle(.white)
+                        .font(.caption2.weight(.bold)).foregroundStyle(Theme.Colors.onBrand)
                         .frame(width: 20, height: 20)
-                        .background(index == 0 ? Color.blue : index == 1 ? Color.blue.opacity(0.6) : Color.blue.opacity(0.3))
+                        .background(index == 0 ? Theme.Colors.brand : index == 1 ? Theme.Colors.brand.opacity(0.6) : Theme.Colors.brand.opacity(0.3))
                         .clipShape(Circle())
-                    Text(client.name).font(.subheadline).lineLimit(1)
+                    Text(client.name).appText(.detail, color: Theme.Colors.textPrimary).lineLimit(1)
                     Spacer()
                     Text("\(currencySymbol)\(fmtC(client.amount))")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(index == 0 ? .blue : .primary)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(index == 0 ? Theme.Colors.brand : Theme.Colors.textPrimary)
                 }
                 .padding(.vertical, 4)
-                if index < topClients.count - 1 { Divider() }
+                if index < topClients.count - 1 { Theme.Colors.stroke.frame(height: 1) }
             }
         }
         .padding(14)
-        .background(Color(.systemGray6).opacity(0.7))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .themeCard(radius: Theme.Radius.m)
     }
 
     // MARK: - Alerts
@@ -684,7 +679,7 @@ struct HomeScreen: View {
                 NavigationLink {
                     InvoiceListScreen(initialFilter: "draft")
                 } label: {
-                    alertRow(icon: "pencil.circle.fill", color: .secondary,
+                    alertRow(icon: "pencil.circle.fill", color: Theme.Colors.textSecondary,
                              text: "\(draftInvoices.count) draft\(draftInvoices.count == 1 ? "" : "s") ready to send", detail: nil)
                 }
             }
@@ -692,7 +687,7 @@ struct HomeScreen: View {
                 NavigationLink {
                     InvoiceListScreen(initialFilter: "sent")
                 } label: {
-                    alertRow(icon: "clock.fill", color: .orange,
+                    alertRow(icon: "clock.fill", color: Theme.Colors.warning,
                              text: "\(currencySymbol)\(fmtC(unpaid)) awaiting payment", detail: nil)
                 }
             }
@@ -703,26 +698,26 @@ struct HomeScreen: View {
         HStack(spacing: 10) {
             Image(systemName: icon).foregroundStyle(color)
             VStack(alignment: .leading, spacing: 1) {
-                Text(text).font(.subheadline)
-                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                Text(text).appText(.detail, color: Theme.Colors.textPrimary)
+                if let detail { Text(detail).appText(.caption) }
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(Theme.Colors.textTertiary)
         }
         .padding(12)
         .background(color.opacity(0.06))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
     }
 
     // MARK: - Recent Invoices
 
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("RECENT").font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.5)
+            Text("RECENT").appText(.label)
             if filteredInvoices.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: "doc.text").font(.title2).foregroundStyle(.tertiary)
-                    Text("No invoices in this period").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "doc.text").font(.title2).foregroundStyle(Theme.Colors.textTertiary)
+                    Text("No invoices in this period").appText(.caption, color: Theme.Colors.textTertiary)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 20)
             } else {
@@ -733,13 +728,12 @@ struct HomeScreen: View {
                         } label: {
                             InvoiceRow(invoice: invoice)
                         }
-                        .foregroundStyle(.primary).padding(.vertical, 8)
-                        if invoice.id != filteredInvoices.prefix(5).last?.id { Divider() }
+                        .foregroundStyle(Theme.Colors.textPrimary).padding(.vertical, 8)
+                        if invoice.id != filteredInvoices.prefix(5).last?.id { Theme.Colors.stroke.frame(height: 1) }
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 4)
-                .background(Color(.systemGray6).opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .themeCard(radius: Theme.Radius.m)
             }
         }
     }

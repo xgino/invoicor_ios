@@ -23,7 +23,7 @@ struct SettingsScreen: View {
             VStack(spacing: 20) {
                 // Title
                 HStack {
-                    Text("Settings").font(.largeTitle.weight(.bold))
+                    Text("Settings").appText(.display)
                     Spacer()
                 }
                 .padding(.horizontal, hp).padding(.top, 8)
@@ -39,9 +39,9 @@ struct SettingsScreen: View {
                 // App version & Strong Sales Pitch
                 VStack(spacing: 6) {
                     Text("Invoicor v\(appVersion)")
-                        .font(.caption.weight(.bold)).foregroundStyle(.tertiary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
                     Text("Invoices that get you paid. Faster.")
-                        .font(.caption2.weight(.semibold)).foregroundStyle(.quaternary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
                 }
                 .padding(.top, 8).padding(.bottom, 40)
             }
@@ -84,14 +84,14 @@ struct SettingsScreen: View {
         group(title: "ACCOUNT") {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(Color.blue.opacity(0.12))
-                    Text(initials).font(.body.weight(.semibold)).foregroundStyle(.blue)
+                    Circle().fill(Theme.Colors.brandSoft)
+                    Text(initials).appText(.bodyStrong, color: Theme.Colors.brand)
                 }
                 .frame(width: 40, height: 40)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(auth.currentUser?.email ?? "—").font(.body).foregroundStyle(.primary)
-                    Text("Signed in").font(.caption).foregroundStyle(.secondary)
+                    Text(auth.currentUser?.email ?? "—").appText(.body)
+                    Text("Signed in").appText(.caption)
                 }
                 Spacer()
             }
@@ -113,10 +113,10 @@ struct SettingsScreen: View {
         return group(title: "GROWTH") {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    icon("gift.fill", color: .purple)
+                    icon("gift.fill", color: Theme.Colors.brand)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Gift 1 Month of Pro").font(.body.weight(.semibold))
-                        Text("Friends get a free month with your link").font(.caption).foregroundStyle(.secondary)
+                        Text("Gift 1 Month of Pro").appText(.bodyStrong)
+                        Text("Friends get a free month with your link").appText(.caption)
                     }
                 }
                 
@@ -133,14 +133,14 @@ struct SettingsScreen: View {
                         actionButton(
                             icon: copiedCode ? "checkmark" : "tag",
                             text: copiedCode ? "Copied!" : "Copy Code",
-                            bg: copiedCode ? Color.green.opacity(0.15) : Color.primary.opacity(0.05),
-                            fg: copiedCode ? .green : .primary
+                            bg: copiedCode ? Theme.Colors.success.opacity(0.15) : Theme.Colors.background,
+                            fg: copiedCode ? Theme.Colors.success : Theme.Colors.textPrimary
                         )
                     }
-                    
+
                     // 2. Share URL
                     ShareLink(item: URL(string: shareURL)!, message: Text(shareMessage)) {
-                        actionButton(icon: "square.and.arrow.up", text: "Share", bg: .purple, fg: .white)
+                        actionButton(icon: "square.and.arrow.up", text: "Share", bg: Theme.Colors.brand, fg: Theme.Colors.onBrand)
                     }
                 }
             }
@@ -153,12 +153,12 @@ struct SettingsScreen: View {
             Image(systemName: icon)
             Text(text)
         }
-        .font(.caption.weight(.bold))
-        .foregroundStyle(fg)
+        .appText(.label, color: fg)
+        .textCase(nil)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
         .background(bg)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
     }
 
     // MARK: - Subscription
@@ -167,18 +167,18 @@ struct SettingsScreen: View {
         group(title: "SUBSCRIPTION") {
             Button { showPaywall = true } label: {
                 HStack(spacing: 12) {
-                    icon("crown.fill", color: .orange)
+                    icon("crown.fill", color: Theme.Colors.brand)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(planName).font(.body).foregroundStyle(.primary)
+                        Text(planName).appText(.body)
                         if let usage = auth.usage {
-                            Text(usageText(usage)).font(.caption).foregroundStyle(.secondary)
+                            Text(usageText(usage)).appText(.caption)
                         }
                     }
                     Spacer()
                     if auth.currentUser?.tier == "free" {
-                        Text("Upgrade").font(.caption.weight(.semibold)).foregroundStyle(.white)
+                        Text("Upgrade").appText(.label, color: Theme.Colors.onBrand).textCase(nil)
                             .padding(.horizontal, 10).padding(.vertical, 4)
-                            .background(Color.orange).clipShape(Capsule())
+                            .background(Theme.Colors.brand).clipShape(Capsule())
                     } else {
                         chevron
                     }
@@ -192,7 +192,7 @@ struct SettingsScreen: View {
             Button {
                 showRedeemSheet = true
             } label: {
-                row(icon: "tag.fill", color: .green, title: "Redeem Offer Code")
+                row(icon: "tag.fill", color: Theme.Colors.brand, title: "Redeem Offer Code")
             }
         }
     }
@@ -203,11 +203,11 @@ struct SettingsScreen: View {
         group(title: "INVOICING") {
             Button { showInvoiceSettings = true } label: {
                 HStack(spacing: 12) {
-                    icon("number", color: .indigo)
+                    icon("number", color: Theme.Colors.brand)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Invoice Numbering").font(.body).foregroundStyle(.primary)
+                        Text("Invoice Numbering").appText(.body)
                         Text("Prefix: \(auth.currentUser?.invoicePrefix ?? "INV") • Next: #\(auth.currentUser?.nextInvoiceNumber ?? 1)")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .appText(.caption)
                     }
                     Spacer()
                     chevron
@@ -225,17 +225,17 @@ struct SettingsScreen: View {
             Button {
                 ReviewManager.requestReview()
             } label: {
-                row(icon: "star.fill", color: .yellow, title: "Rate on App Store")
+                row(icon: "star.fill", color: Theme.Colors.brand, title: "Rate on App Store")
             }
             
             Divider().padding(.leading, 52)
             
             NavigationLink { ContactScreen() } label: {
-                row(icon: "bubble.left.and.text.bubble.right", color: .blue, title: "Send Feedback")
+                row(icon: "bubble.left.and.text.bubble.right", color: Theme.Colors.brand, title: "Send Feedback")
             }
             Divider().padding(.leading, 52)
             NavigationLink { MyFeedbackScreen() } label: {
-                row(icon: "clock.arrow.circlepath", color: .teal, title: "My Submissions")
+                row(icon: "clock.arrow.circlepath", color: Theme.Colors.brand, title: "My Submissions")
             }
             Divider().padding(.leading, 52)
             Button {
@@ -243,7 +243,7 @@ struct SettingsScreen: View {
                     UIApplication.shared.open(url)
                 }
             } label: {
-                row(icon: "questionmark.circle", color: .green, title: "Help & FAQ")
+                row(icon: "questionmark.circle", color: Theme.Colors.brand, title: "Help & FAQ")
             }
         }
     }
@@ -257,7 +257,7 @@ struct SettingsScreen: View {
                     UIApplication.shared.open(url)
                 }
             } label: {
-                row(icon: "doc.text", color: .secondary, title: "Terms of Service")
+                row(icon: "doc.text", color: Theme.Colors.textSecondary, title: "Terms of Service")
             }
             Divider().padding(.leading, 52)
             Button {
@@ -265,7 +265,7 @@ struct SettingsScreen: View {
                     UIApplication.shared.open(url)
                 }
             } label: {
-                row(icon: "lock.shield", color: .secondary, title: "Privacy Policy")
+                row(icon: "lock.shield", color: Theme.Colors.textSecondary, title: "Privacy Policy")
             }
         }
     }
@@ -275,16 +275,15 @@ struct SettingsScreen: View {
     private var dangerSection: some View {
         VStack(spacing: 0) {
             Button { showLogoutConfirm = true } label: {
-                row(icon: "rectangle.portrait.and.arrow.right", color: .red, title: "Log Out").foregroundStyle(.red)
+                row(icon: "rectangle.portrait.and.arrow.right", color: Theme.Colors.danger, title: "Log Out", titleColor: Theme.Colors.danger)
             }
             Divider().padding(.leading, 52)
             Button { showDeleteConfirm = true } label: {
-                row(icon: "trash", color: .red, title: "Delete Account").foregroundStyle(.red)
+                row(icon: "trash", color: Theme.Colors.danger, title: "Delete Account", titleColor: Theme.Colors.danger)
             }
         }
         .padding(4)
-        .background(Color(.systemGray6).opacity(0.7))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .themeCard(radius: Theme.Radius.m)
         .padding(.horizontal, hp)
     }
 
@@ -292,20 +291,21 @@ struct SettingsScreen: View {
 
     private func group(title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary).tracking(0.5)
+            Text(title).appText(.label)
                 .padding(.horizontal, hp + 4).padding(.bottom, 8)
             VStack(spacing: 0) { content() }
-                .padding(4).background(Color(.systemGray6).opacity(0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 16)).padding(.horizontal, hp)
+                .padding(4)
+                .themeCard()
+                .padding(.horizontal, hp)
         }
     }
 
-    private func row(icon iconName: String, color: Color, title: String, subtitle: String? = nil) -> some View {
+    private func row(icon iconName: String, color: Color, title: String, subtitle: String? = nil, titleColor: Color? = nil) -> some View {
         HStack(spacing: 12) {
             icon(iconName, color: color)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body).foregroundStyle(.primary)
-                if let subtitle, !subtitle.isEmpty { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
+                Text(title).appText(.body, color: titleColor)
+                if let subtitle, !subtitle.isEmpty { Text(subtitle).appText(.caption) }
             }
             Spacer()
             chevron
@@ -316,11 +316,11 @@ struct SettingsScreen: View {
     private func icon(_ name: String, color: Color) -> some View {
         Image(systemName: name).font(.system(size: 14, weight: .bold)).foregroundStyle(color)
             .frame(width: 32, height: 32).background(color.opacity(0.1))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(.tertiary)
+        Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.Colors.textTertiary)
     }
 
     // MARK: - Helpers
@@ -365,15 +365,13 @@ struct InvoiceNumberSheet: View {
             ScrollView {
                 VStack(spacing: 20) {
                     VStack(spacing: 6) {
-                        Text("Preview").font(.caption).foregroundStyle(.secondary)
+                        Text("Preview").appText(.caption)
                         Text("\(prefix.isEmpty ? "INV" : prefix)-\(String(format: "%05d", Int(nextNumber) ?? 1))")
-                            .font(.title2.weight(.bold).monospaced())
-                            .foregroundStyle(.primary)
+                            .appText(.number)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(20)
-                    .background(Color(.systemGray6).opacity(0.7))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .themeCard(radius: Theme.Radius.m)
 
                     FormSection(title: "Invoice Number Format") {
                         StyledFormField("Prefix", text: $prefix, placeholder: "INV", autocap: .characters)
@@ -381,7 +379,7 @@ struct InvoiceNumberSheet: View {
                     }
 
                     Text("The next invoice you create will use this number. Change the prefix to match your previous system.")
-                        .font(.caption).foregroundStyle(.tertiary).padding(.horizontal, 4)
+                        .appText(.caption, color: Theme.Colors.textTertiary).padding(.horizontal, 4)
 
                     if !errorMessage.isEmpty { InlineBanner(message: errorMessage, style: .error) }
                     if !successMessage.isEmpty { InlineBanner(message: successMessage, style: .success) }

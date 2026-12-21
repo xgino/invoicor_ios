@@ -20,26 +20,26 @@ struct TemplateCard: View {
         Button { showPreview = true } label: {
             VStack(spacing: 8) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(.systemGroupedBackground))
+                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                        .fill(Theme.Colors.surface)
 
                     if let html = previewHTML {
                         TemplateThumbView(html: html)
                             .allowsHitTesting(false)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                     } else if loadFailed {
                         VStack(spacing: 6) {
                             Image(systemName: "doc.text")
-                                .font(.title3).foregroundStyle(.secondary)
+                                .font(.title3).foregroundStyle(Theme.Colors.textSecondary)
                             Text(template.name)
-                                .font(.caption2).foregroundStyle(.tertiary)
+                                .appText(.caption, color: Theme.Colors.textTertiary)
                         }
                     } else {
                         ProgressView().scaleEffect(0.6)
                     }
 
                     if isLocked {
-                        RoundedRectangle(cornerRadius: 10)
+                        RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
                             .fill(Color.black.opacity(0.35))
                         Image(systemName: "lock.fill")
                             .font(.title3).foregroundStyle(.white)
@@ -47,15 +47,15 @@ struct TemplateCard: View {
                 }
                 .aspectRatio(0.7, contentMode: .fit)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(isSelected ? Color.blue : Color(.systemGray4),
-                                lineWidth: isSelected ? 2.5 : 0.5)
+                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                        .stroke(isSelected ? Theme.Colors.brand : Theme.Colors.stroke,
+                                lineWidth: isSelected ? 2.5 : 1)
                 )
                 .overlay(alignment: .topTrailing) {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 18))
-                            .foregroundStyle(.white, .blue)
+                            .foregroundStyle(Theme.Colors.onBrand, Theme.Colors.brand)
                             .padding(6)
                     }
                 }
@@ -71,11 +71,11 @@ struct TemplateCard: View {
                             .padding(6)
                     }
                 }
-                .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+                .themeShadow(.subtle)
 
                 Text(template.name)
-                    .font(.caption.weight(isSelected ? .semibold : .medium))
-                    .foregroundStyle(isLocked ? .secondary : .primary)
+                    .font(.footnote.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(isLocked ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
                     .lineLimit(1)
             }
         }
@@ -110,7 +110,7 @@ struct TemplateCard: View {
 
     private func tierColor(_ tier: String) -> Color {
         switch tier.lowercased() {
-        case "starter": return .blue
+        case "starter": return Theme.Colors.brand
         case "pro":     return .purple
         case "business": return .orange
         default:        return .gray
@@ -144,20 +144,20 @@ struct TemplatePreviewScreen: View {
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.Colors.textPrimary)
                         .frame(width: 36, height: 36)
-                        .background(Color(.systemGray6))
+                        .background(Theme.Colors.surface)
                         .clipShape(Circle())
                 }
                 Spacer()
                 HStack(spacing: 6) {
-                    Text(name).font(.headline)
+                    Text(name).appText(.headline)
                     if !tierLabel.isEmpty {
                         Text(tierLabel)
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(isLocked ? Color.purple : Color.blue)
+                            .background(isLocked ? Color.purple : Theme.Colors.brand)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
                     }
                 }
@@ -174,7 +174,7 @@ struct TemplatePreviewScreen: View {
                     VStack(spacing: 12) {
                         ProgressView()
                         Text("Loading preview…")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .appText(.detail)
                     }
                 } else if let html = htmlContent {
                     GeometryReader { geo in
@@ -185,15 +185,15 @@ struct TemplatePreviewScreen: View {
                         TemplateFullPreviewView(html: html)
                             .frame(width: fitWidth, height: fitHeight)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
+                            .themeShadow(.subtle)
                             .position(x: available.width / 2, y: available.height / 2)
                     }
                 } else {
                     VStack(spacing: 12) {
                         Image(systemName: "doc.questionmark")
-                            .font(.system(size: 40)).foregroundStyle(.secondary)
+                            .font(.system(size: 40)).foregroundStyle(Theme.Colors.textSecondary)
                         Text(errorMessage.isEmpty ? "Preview unavailable" : errorMessage)
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .appText(.detail)
                             .multilineTextAlignment(.center).padding(.horizontal, 40)
                     }
                 }
@@ -205,8 +205,8 @@ struct TemplatePreviewScreen: View {
                 HStack(spacing: 12) {
                     if isCurrentlySelected {
                         HStack(spacing: 6) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            Text("Currently selected").font(.subheadline).foregroundStyle(.secondary)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.Colors.success)
+                            Text("Currently selected").appText(.detail)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
                     } else if isLocked {

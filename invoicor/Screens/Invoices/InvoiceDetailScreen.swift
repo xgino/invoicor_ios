@@ -31,14 +31,14 @@ struct InvoiceDetailScreen: View {
             HStack(spacing: 12) {
                 Button { dismiss() } label: {
                     Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold)).foregroundStyle(.primary)
+                        .font(.body.weight(.semibold)).foregroundStyle(Theme.Colors.textPrimary)
                         .frame(width: 36, height: 36)
-                        .background(Color(.systemGray6)).clipShape(Circle())
+                        .background(Theme.Colors.surface).clipShape(Circle())
                 }
 
                 if let inv = invoice {
                     HStack(spacing: 8) {
-                        Text(inv.invoiceNumber).font(.headline)
+                        Text(inv.invoiceNumber).appText(.headline)
                         StatusBadge(status: inv.status)
                     }
                 }
@@ -47,9 +47,9 @@ struct InvoiceDetailScreen: View {
 
                 if let inv = invoice, inv.status == "draft" {
                     Button { showEditForm = true } label: {
-                        Text("Edit").font(.subheadline.weight(.semibold))
+                        Text("Edit").appText(.detail, color: Theme.Colors.brand).fontWeight(.semibold)
                             .padding(.horizontal, 12).padding(.vertical, 6)
-                            .background(Color(.systemGray6))
+                            .background(Theme.Colors.brandSoft)
                             .clipShape(Capsule())
                     }
                 }
@@ -65,9 +65,9 @@ struct InvoiceDetailScreen: View {
                     ProgressView("Loading invoice…").frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if !errorMessage.isEmpty {
                     VStack(spacing: 16) {
-                        Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(.secondary)
-                        Text(errorMessage).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        Button("Retry") { Task { await loadInvoice() } }.buttonStyle(.borderedProminent)
+                        Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundStyle(Theme.Colors.textSecondary)
+                        Text(errorMessage).appText(.detail).multilineTextAlignment(.center)
+                        Button("Retry") { Task { await loadInvoice() } }.buttonStyle(.borderedProminent).tint(Theme.Colors.brand)
                     }.padding(40)
                 } else if let html = htmlContent {
                     GeometryReader { geo in
@@ -78,7 +78,7 @@ struct InvoiceDetailScreen: View {
                         InvoicePreviewView(html: html)
                             .frame(width: fitWidth, height: fitHeight)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 2)
+                            .themeShadow(.subtle)
                             .position(x: available.width / 2, y: available.height / 2)
                     }
                 } else {
@@ -90,10 +90,10 @@ struct InvoiceDetailScreen: View {
                     VStack {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark.circle.fill")
-                            Text(statusMessage).font(.callout)
+                            Text(statusMessage).appText(.body, color: Theme.Colors.onBrand)
                         }
-                        .foregroundStyle(.white).padding(12)
-                        .background(Color.green).clipShape(RoundedRectangle(cornerRadius: 10))
+                        .foregroundStyle(Theme.Colors.onBrand).padding(12)
+                        .background(Theme.Colors.success).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                         .padding(.top, 8)
                         Spacer()
                     }
@@ -145,24 +145,24 @@ struct InvoiceDetailScreen: View {
                     VStack(spacing: 3) {
                         Image(systemName: statusIcon).font(.body)
                         Text("Status").font(.caption2)
-                    }.foregroundStyle(.primary).frame(width: 52)
+                    }.foregroundStyle(Theme.Colors.textPrimary).frame(width: 52)
                 }
 
                 Button { sharePDF() } label: {
                     HStack(spacing: 8) {
-                        if isGeneratingPDF { ProgressView().tint(.white) }
+                        if isGeneratingPDF { ProgressView().tint(Theme.Colors.onBrand) }
                         else { Image(systemName: "square.and.arrow.up") }
                         Text("Share").fontWeight(.semibold)
                     }
-                    .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
-                    .background(Color.blue).clipShape(RoundedRectangle(cornerRadius: 10))
+                    .foregroundStyle(Theme.Colors.onBrand).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    .background(Theme.Colors.ctaGradient).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
                 }.disabled(isGeneratingPDF)
 
                 Button { showDuplicateForm = true } label: {
                     VStack(spacing: 3) {
                         Image(systemName: "doc.on.doc").font(.body)
                         Text("Copy").font(.caption2)
-                    }.foregroundStyle(.primary).frame(width: 52)
+                    }.foregroundStyle(Theme.Colors.textPrimary).frame(width: 52)
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 10)

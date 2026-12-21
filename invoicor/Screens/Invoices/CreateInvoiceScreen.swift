@@ -131,20 +131,16 @@ struct CreateInvoiceScreen: View {
                     VStack(spacing: 20) {
                         Spacer()
                         Image(systemName: "building.2")
-                            .font(.system(size: 48)).foregroundStyle(.secondary)
+                            .font(.system(size: 48)).foregroundStyle(Theme.Colors.textSecondary)
                         Text("Set up your business first")
-                            .font(.title3.weight(.bold))
+                            .appText(.headline)
                         Text("Add your company name, address, and payment details so they appear on your invoices.")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .appText(.detail)
                             .multilineTextAlignment(.center).padding(.horizontal, 32)
-                        Button {
+                        Button("Set Up Business Profile") {
                             showBusinessProfile = true
-                        } label: {
-                            Text("Set Up Business Profile")
-                                .font(.body.weight(.semibold))
-                                .frame(maxWidth: .infinity).padding(.vertical, 14)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
                         .padding(.horizontal, 40)
                         Spacer()
                     }
@@ -152,7 +148,7 @@ struct CreateInvoiceScreen: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
                             if mode == .edit, let inv = editInvoice {
-                                modeIndicator(icon: "pencil.circle", text: "Editing \(inv.invoiceNumber)", color: .blue)
+                                modeIndicator(icon: "pencil.circle", text: "Editing \(inv.invoiceNumber)", color: Theme.Colors.brand)
                             } else if mode == .duplicate, let inv = duplicateFrom {
                                 modeIndicator(icon: "doc.on.doc", text: "Duplicating from \(inv.invoiceNumber)", color: .purple)
                             }
@@ -194,8 +190,8 @@ struct CreateInvoiceScreen: View {
                         // U5: soft fade into the page instead of a grey band.
                         .background(
                             LinearGradient(
-                                stops: [.init(color: Color(.systemBackground).opacity(0), location: 0),
-                                        .init(color: Color(.systemBackground), location: 0.35)],
+                                stops: [.init(color: Theme.Colors.background.opacity(0), location: 0),
+                                        .init(color: Theme.Colors.background, location: 0.35)],
                                 startPoint: .top, endPoint: .bottom
                             )
                             .ignoresSafeArea(.all, edges: .bottom)
@@ -245,12 +241,12 @@ struct CreateInvoiceScreen: View {
     private func modeIndicator(icon: String, text: String, color: Color) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon).foregroundStyle(color)
-            Text(text).font(.subheadline).foregroundStyle(.secondary)
+            Text(text).appText(.detail)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(color.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
     }
 
     // MARK: - Business Profile Picker
@@ -299,22 +295,22 @@ struct CreateInvoiceScreen: View {
         FormSection(title: "Bill To") {
             Button { showClientPicker = true } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "person.circle.fill").font(.title3).foregroundStyle(.secondary)
+                    Image(systemName: "person.circle.fill").font(.title3).foregroundStyle(Theme.Colors.textSecondary)
                     if let client = selectedClient {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(client.displayName).foregroundStyle(.primary)
-                            if !client.email.isEmpty { Text(client.email).font(.caption).foregroundStyle(.secondary) }
+                            Text(client.displayName).appText(.body)
+                            if !client.email.isEmpty { Text(client.email).appText(.caption) }
                         }
                     } else {
-                        Text("Select Client").foregroundStyle(.secondary)
+                        Text("Select Client").appText(.body, color: Theme.Colors.textSecondary)
                     }
                     Spacer()
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.Colors.textTertiary)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                 .contentShape(Rectangle())
             }
         }
@@ -351,40 +347,40 @@ struct CreateInvoiceScreen: View {
         FormSection(title: "Items") {
             if items.isEmpty {
                 VStack(spacing: 8) {
-                    Image(systemName: "cart").font(.title2).foregroundStyle(.secondary)
-                    Text("No items yet").font(.subheadline).foregroundStyle(.secondary)
+                    Image(systemName: "cart").font(.title2).foregroundStyle(Theme.Colors.textSecondary)
+                    Text("No items yet").appText(.detail)
                 }.frame(maxWidth: .infinity).padding(.vertical, 16)
             } else {
                 ForEach(items) { item in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.name).font(.body).lineLimit(1)
+                            Text(item.name).appText(.body).lineLimit(1)
                             if !item.description.isEmpty {
-                                Text(item.description).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(item.description).appText(.caption).lineLimit(1)
                             }
                             Text("\(formatQty(item.quantity)) x \(currencySymbol)\(formatPrice(item.unitPrice))")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .appText(.caption)
                         }
                         Spacer()
-                        Text("\(currencySymbol)\(formatPrice(item.amount))").font(.body.weight(.medium))
+                        Text("\(currencySymbol)\(formatPrice(item.amount))").appText(.bodyStrong)
                         Button { items.removeAll { $0.id == item.id } } label: {
-                            Image(systemName: "trash").font(.caption).foregroundStyle(.red)
+                            Image(systemName: "trash").font(.caption).foregroundStyle(Theme.Colors.danger)
                         }
                     }
                     .padding(12)
-                    .background(Color(.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
+                    .background(Theme.Colors.background)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                 }
             }
             if items.count < maxInvoiceItems {
                 Button { showAddItem = true } label: {
                     HStack(spacing: 6) { Image(systemName: "plus.circle.fill"); Text("Add Item").fontWeight(.medium) }
-                        .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .font(.subheadline).foregroundStyle(Theme.Colors.brand).frame(maxWidth: .infinity).padding(.vertical, 10)
                 }
             } else {
                 Text("Maximum \(maxInvoiceItems) items reached")
-                    .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                    .appText(.caption).frame(maxWidth: .infinity)
             }
         }
     }
@@ -394,18 +390,18 @@ struct CreateInvoiceScreen: View {
     private var taxDiscountSection: some View {
         FormSection(title: "Tax & Discount") {
             HStack {
-                Text("Tax Rate").font(.subheadline); Spacer()
+                Text("Tax Rate").appText(.detail, color: Theme.Colors.textPrimary); Spacer()
                 TextField("0", text: $taxRate)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 60)
                     .padding(.horizontal, 10).padding(.vertical, 8)
-                    .background(Color(.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
-                Text("%").foregroundStyle(.secondary)
+                    .background(Theme.Colors.background)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                Text("%").foregroundStyle(Theme.Colors.textSecondary)
             }
             Toggle("Tax Inclusive", isOn: $taxInclusive)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Discount").font(.caption).foregroundStyle(.secondary)
+                Text("Discount").appText(.caption)
                 Picker("", selection: $discountType) {
                     Text("None").tag("none"); Text("Percentage").tag("percent"); Text("Fixed").tag("fixed")
                 }.pickerStyle(.segmented)
@@ -414,9 +410,9 @@ struct CreateInvoiceScreen: View {
                 HStack {
                     TextField("0", text: $discountValue).keyboardType(.decimalPad)
                         .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(Color(.systemBackground)).clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
-                    Text(discountType == "percent" ? "%" : currencySymbol).foregroundStyle(.secondary).fontWeight(.medium)
+                        .background(Theme.Colors.background).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                    Text(discountType == "percent" ? "%" : currencySymbol).foregroundStyle(Theme.Colors.textSecondary).fontWeight(.medium)
                 }
             }
         }
@@ -427,21 +423,21 @@ struct CreateInvoiceScreen: View {
     private var totalsSection: some View {
         VStack(spacing: 8) {
             totalRow("Subtotal", value: subtotal)
-            if discountAmount > 0 { totalRow("Discount", value: -discountAmount, color: .green) }
+            if discountAmount > 0 { totalRow("Discount", value: -discountAmount, color: Theme.Colors.success) }
             if (Double(taxRate) ?? 0) > 0 { totalRow("Tax (\(taxRate)%)", value: taxAmount) }
             Divider()
             HStack {
-                Text("Total").font(.title3.weight(.bold)); Spacer()
-                Text("\(currencySymbol)\(formatPrice(total))").font(.title3.weight(.bold))
+                Text("Total").appText(.headline); Spacer()
+                Text("\(currencySymbol)\(formatPrice(total))").appText(.headline)
             }
         }
-        .padding(16).background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 12))
+        .padding(16).themeCard(radius: Theme.Radius.m)
     }
 
-    private func totalRow(_ label: String, value: Double, color: Color = .primary) -> some View {
+    private func totalRow(_ label: String, value: Double, color: Color = Theme.Colors.textPrimary) -> some View {
         HStack {
-            Text(label).font(.subheadline).foregroundStyle(.secondary); Spacer()
-            Text("\(currencySymbol)\(formatPrice(value))").font(.subheadline).foregroundStyle(color)
+            Text(label).appText(.detail); Spacer()
+            Text("\(currencySymbol)\(formatPrice(value))").appText(.detail, color: color)
         }
     }
 

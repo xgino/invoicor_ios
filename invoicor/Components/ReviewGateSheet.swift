@@ -44,14 +44,13 @@ struct ReviewGateSheet: View {
 
             Image(systemName: "heart.fill")
                 .font(.system(size: 48))
-                .foregroundStyle(.pink)
+                .foregroundStyle(Theme.Colors.brand)
 
             Text("Enjoying Invoicor?")
-                .font(.title2.weight(.bold))
+                .appText(.title)
 
             Text("Your feedback helps us improve.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
 
             VStack(spacing: 12) {
                 Button {
@@ -63,25 +62,15 @@ struct ReviewGateSheet: View {
                     }
                 } label: {
                     Text("Yes, I love it!")
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Color.blue)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.primary)
 
                 Button {
                     withAnimation { showFeedback = true }
                 } label: {
                     Text("Not really")
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Color(.systemGray6))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.secondary)
             }
             .padding(.horizontal, 32)
 
@@ -90,7 +79,7 @@ struct ReviewGateSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Not now") { dismiss() }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
             }
         }
     }
@@ -107,23 +96,22 @@ struct ReviewGateSheet: View {
 
             Image(systemName: "envelope.fill")
                 .font(.system(size: 40))
-                .foregroundStyle(.blue)
+                .foregroundStyle(Theme.Colors.brand)
 
             Text("What could be better?")
-                .font(.title3.weight(.bold))
+                .appText(.headline)
 
             Text("We read every message.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
 
             TextEditor(text: $feedbackMessage)
                 .frame(minHeight: 120)
                 .padding(8)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color(.systemGray4), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
+                        .stroke(Theme.Colors.stroke, lineWidth: 1)
                 )
                 .padding(.horizontal, 24)
 
@@ -140,19 +128,14 @@ struct ReviewGateSheet: View {
                 } label: {
                     HStack {
                         if isSending {
-                            ProgressView().tint(.white)
+                            ProgressView().tint(Theme.Colors.onBrand)
                         }
                         Text(feedbackMessage.trimmingCharacters(
                             in: .whitespacesAndNewlines
                         ).isEmpty ? "Skip" : "Send Feedback")
                     }
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Color.blue)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.primary)
                 .disabled(isSending)
             }
             .padding(.horizontal, 32)
@@ -162,7 +145,7 @@ struct ReviewGateSheet: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
             }
         }
     }
@@ -176,26 +159,20 @@ struct ReviewGateSheet: View {
 
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 48))
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.Colors.success)
 
             Text("Thanks for your feedback!")
-                .font(.title3.weight(.bold))
+                .appText(.headline)
 
             Text("We'll use it to make Invoicor better.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
 
             Button {
                 dismiss()
             } label: {
                 Text("Done")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Color.blue)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
             }
+            .buttonStyle(.primary)
             .padding(.horizontal, 32)
             .padding(.top, 8)
 

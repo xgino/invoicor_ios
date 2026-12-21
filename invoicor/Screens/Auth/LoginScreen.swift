@@ -27,12 +27,12 @@ struct LoginScreen: View {
                 Image("AppLogo")
                     .resizable().scaledToFit()
                     .frame(width: 80, height: 80)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous))
+                    .themeShadow(.subtle)
 
-                Text("Invoicor").font(.title.weight(.bold))
+                Text("Invoicor").appText(.title)
                 Text("Create & send professional invoices")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .appText(.detail)
             }
             .padding(.bottom, 40)
 
@@ -47,9 +47,9 @@ struct LoginScreen: View {
 
             // Divider
             HStack {
-                Rectangle().fill(Color(.systemGray4)).frame(height: 0.5)
-                Text("or").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
-                Rectangle().fill(Color(.systemGray4)).frame(height: 0.5)
+                Rectangle().fill(Theme.Colors.stroke).frame(height: 1)
+                Text("or").appText(.caption).padding(.horizontal, 12)
+                Rectangle().fill(Theme.Colors.stroke).frame(height: 1)
             }
             .padding(.horizontal, 24).padding(.vertical, 20)
 
@@ -62,11 +62,10 @@ struct LoginScreen: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "envelope.fill").font(.body)
-                        Text("Continue with Email").font(.body.weight(.medium))
+                        Text("Continue with Email")
                     }
-                    .foregroundStyle(.primary).frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Color(.systemGray6)).clipShape(RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.secondary)
                 .padding(.horizontal, 24)
             }
 
@@ -75,12 +74,13 @@ struct LoginScreen: View {
             // Footer
             VStack(spacing: 12) {
                 HStack(spacing: 4) {
-                    Text("Don't have an account?").foregroundStyle(.secondary)
+                    Text("Don't have an account?").foregroundStyle(Theme.Colors.textSecondary)
                     Button("Create one") { showRegister = true }.fontWeight(.medium)
+                        .foregroundStyle(Theme.Colors.brand)
                 }.font(.subheadline)
 
                 Text("By continuing you agree to our [Terms](https://invoicor.com/terms) & [Privacy Policy](https://invoicor.com/privacy)")
-                    .font(.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center).tint(.secondary)
+                    .appText(.caption, color: Theme.Colors.textTertiary).multilineTextAlignment(.center).tint(Theme.Colors.textSecondary)
             }
             .padding(.horizontal, 24).padding(.bottom, 24)
         }
@@ -89,7 +89,7 @@ struct LoginScreen: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark")
                     .font(.body.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.Colors.textSecondary)
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel("Close")
@@ -108,7 +108,7 @@ struct LoginScreen: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.circle").font(.caption)
                     Text(errorMessage).font(.caption)
-                }.foregroundStyle(.red).frame(maxWidth: .infinity, alignment: .leading)
+                }.foregroundStyle(Theme.Colors.danger).frame(maxWidth: .infinity, alignment: .leading)
             }
 
             ButtonPrimary(title: "Sign In", isLoading: isLoading, isDisabled: email.isEmpty || password.isEmpty) {
@@ -147,7 +147,7 @@ struct AppleSignInButton: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 14)
             .background(Color.black)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
         }
     }
 }
@@ -248,10 +248,10 @@ struct GoogleSignInButton: View {
             .padding(.vertical, 14)
             .background(Color(.systemBackground))
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
                     .stroke(Color(.systemGray3), lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
         }
     }
 

@@ -41,10 +41,10 @@ struct DirectPaywallView: View {
         Group {
             if isLoading {
                 ZStack {
-                    Color(.systemBackground).ignoresSafeArea()
+                    Theme.Colors.background.ignoresSafeArea()
                     VStack(spacing: 12) {
                         ProgressView()
-                        Text("Loading plan…").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Loading plan…").appText(.detail)
                     }
                 }
             } else if let offering {
@@ -84,11 +84,11 @@ struct DirectPaywallView: View {
 
     private var planNotAvailableView: some View {
         VStack(spacing: 20) {
-            Image(systemName: "clock").font(.system(size: 48)).foregroundStyle(.secondary)
-            Text("Plan not available yet").font(.title3.weight(.bold))
+            Image(systemName: "clock").font(.system(size: 48)).foregroundStyle(Theme.Colors.textSecondary)
+            Text("Plan not available yet").appText(.headline)
             Text("We're setting up subscription options.\nPlease check back shortly.")
-                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            Button("Close") { onDismiss() }.buttonStyle(.borderedProminent).padding(.top, 8)
+                .appText(.detail).multilineTextAlignment(.center)
+            Button("Close") { onDismiss() }.buttonStyle(.primary).padding(.top, 8)
         }
         .padding(40)
     }
@@ -112,23 +112,16 @@ struct UpgradeQuizView: View {
     
     private var pickScreen: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.08, green: 0.08, blue: 0.2),
-                    Color(red: 0.15, green: 0.1, blue: 0.35)
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .ignoresSafeArea()
-            
+            Theme.Colors.background
+                .ignoresSafeArea()
+
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
                     Button { onDismiss() } label: {
                         Image(systemName: "xmark")
                             .font(.body.weight(.medium))
-                            .foregroundStyle(.white.opacity(0.5))
+                            .foregroundStyle(Theme.Colors.textSecondary)
                             .frame(width: 32, height: 32)
                     }
                 }
@@ -139,12 +132,10 @@ struct UpgradeQuizView: View {
                 
                 VStack(spacing: 12) {
                     Text("You've outgrown Free")
-                        .font(.title.weight(.bold))
-                        .foregroundStyle(.white)
-                    
+                        .appText(.title)
+
                     Text("Which fits you best?")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.6))
+                        .appText(.detail)
                 }
                 .padding(.bottom, 32)
                 
@@ -152,7 +143,7 @@ struct UpgradeQuizView: View {
                     tierCard(
                         tier: "starter",
                         icon: "paperplane.fill",
-                        color: .blue,
+                        color: Theme.Colors.brand,
                         title: "Starter",
                         subtitle: "For freelancers and side projects"
                     )
@@ -160,7 +151,7 @@ struct UpgradeQuizView: View {
                     tierCard(
                         tier: "pro",
                         icon: "rocket.fill",
-                        color: .purple,
+                        color: Theme.Colors.brand,
                         title: "Pro",
                         subtitle: "For growing businesses"
                     )
@@ -173,21 +164,8 @@ struct UpgradeQuizView: View {
                     withAnimation { showPaywall = true }
                 } label: {
                     Text("See Plan")
-                        .fontWeight(.bold)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(
-                            LinearGradient(
-                                colors: selectedTier == "pro"
-                                    ? [.purple, .purple.opacity(0.7)]
-                                    : [.blue, .blue.opacity(0.7)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
                 }
+                .buttonStyle(.primary)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 48)
             }
@@ -221,11 +199,9 @@ struct UpgradeQuizView: View {
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
+                        .appText(.bodyStrong)
                     Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.5))
+                        .appText(.caption)
                 }
                 
                 Spacer()
@@ -233,7 +209,7 @@ struct UpgradeQuizView: View {
                 ZStack {
                     Circle()
                         .stroke(
-                            selectedTier == tier ? color : .white.opacity(0.2),
+                            selectedTier == tier ? color : Theme.Colors.stroke,
                             lineWidth: 2
                         )
                         .frame(width: 24, height: 24)
@@ -247,16 +223,16 @@ struct UpgradeQuizView: View {
             }
             .padding(16)
             .background(
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
                     .fill(selectedTier == tier
-                        ? color.opacity(0.12)
-                        : .white.opacity(0.05))
+                        ? Theme.Colors.brandSoft
+                        : Theme.Colors.surface)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16)
+                        RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
                             .stroke(
                                 selectedTier == tier
-                                    ? color.opacity(0.4)
-                                    : .white.opacity(0.08),
+                                    ? color.opacity(0.5)
+                                    : Theme.Colors.stroke,
                                 lineWidth: 1.5
                             )
                     )

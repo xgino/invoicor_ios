@@ -14,19 +14,18 @@ struct EmptyState: View {
     var action: (() -> Void)? = nil
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Theme.Spacing.m) {
             Image(systemName: icon)
                 .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.Colors.textTertiary)
             Text(title)
-                .font(.headline)
+                .appText(.headline)
             Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
                 .multilineTextAlignment(.center)
             if let buttonTitle, let action {
                 ButtonPrimary(title: buttonTitle, action: action)
-                    .padding(.top, 8)
+                    .padding(.top, Theme.Spacing.s)
                     .padding(.horizontal, 40)
             }
         }

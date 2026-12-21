@@ -43,8 +43,7 @@ struct StyledFormField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             TextField(placeholder, text: $text, axis: maxLines > 1 ? .vertical : .horizontal)
                 .lineLimit(1...maxLines)
                 .keyboardType(keyboard)
@@ -52,11 +51,11 @@ struct StyledFormField: View {
                 .autocorrectionDisabled()
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color(.systemGray4), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                        .stroke(Theme.Colors.stroke, lineWidth: 1)
                 )
         }
     }
@@ -73,8 +72,7 @@ struct SecureFormField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             HStack(spacing: 8) {
                 Group {
                     if showPassword {
@@ -90,17 +88,17 @@ struct SecureFormField: View {
                     showPassword.toggle()
                 } label: {
                     Image(systemName: showPassword ? "eye.slash" : "eye")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.Colors.textSecondary)
                         .frame(width: 24, height: 24)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Color(.systemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .background(Theme.Colors.background)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(.systemGray4), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                    .stroke(Theme.Colors.stroke, lineWidth: 1)
             )
         }
     }
@@ -117,8 +115,7 @@ struct FormTextEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $text)
                     .frame(minHeight: minHeight)
@@ -126,17 +123,17 @@ struct FormTextEditor: View {
 
                 if text.isEmpty {
                     Text(placeholder)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Theme.Colors.textTertiary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 12)
                         .allowsHitTesting(false)
                 }
             }
-            .background(Color(.systemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .background(Theme.Colors.background)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(.systemGray4), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                    .stroke(Theme.Colors.stroke, lineWidth: 1)
             )
         }
     }
@@ -163,8 +160,7 @@ struct FormPicker<Item: Identifiable>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             Menu {
                 ForEach(items) { item in
                     Button {
@@ -181,19 +177,19 @@ struct FormPicker<Item: Identifiable>: View {
             } label: {
                 HStack {
                     Text(displayText)
-                        .foregroundStyle(displayText.isEmpty ? .secondary : .primary)
+                        .foregroundStyle(displayText.isEmpty ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color(.systemGray4), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                        .stroke(Theme.Colors.stroke, lineWidth: 1)
                 )
             }
         }
@@ -210,24 +206,23 @@ struct FormTappableRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .appText(.caption)
             Button(action: action) {
                 HStack {
                     Text(displayText.isEmpty ? "Choose…" : displayText)
-                        .foregroundStyle(displayText.isEmpty ? .secondary : .primary)
+                        .foregroundStyle(displayText.isEmpty ? Theme.Colors.textSecondary : Theme.Colors.textPrimary)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.Colors.textSecondary)
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color(.systemGray4), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
+                        .stroke(Theme.Colors.stroke, lineWidth: 1)
                 )
             }
         }

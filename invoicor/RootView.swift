@@ -21,8 +21,11 @@ struct RootView: View {
             } else {
                 switch auth.state {
                 case .loading:
-                    ProgressView("Loading...")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ProgressView {
+                        Text("Loading...").appText(.detail)
+                    }
+                    .tint(Theme.Colors.brand)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .unauthenticated:
                     OnboardingFlow()
                     .transition(.opacity)
@@ -49,23 +52,21 @@ struct RootView: View {
                     VStack(spacing: 20) {
                         Image(systemName: "wifi.exclamationmark")
                             .font(.system(size: 48))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.Colors.textSecondary)
                         Text("Connection Issue")
-                            .font(.title2.bold())
+                            .appText(.title)
                         Text(message)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .appText(.detail)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 40)
                         Button {
                             Task { await auth.checkSession() }
                         } label: {
                             Text("Try Again")
-                                .font(.headline)
                                 .frame(maxWidth: 200)
-                                .padding(.vertical, 12)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
+                        .frame(maxWidth: 200)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity)
@@ -177,10 +178,9 @@ private struct OnboardingPaywallFlow: View {
                     .font(.system(size: 52))
                     .foregroundStyle(Theme.Colors.brand)
                 Text("3 invoices on us")
-                    .font(.system(size: 28, weight: .bold))
+                    .appText(.display)
                 Text("Try it out for free. Send real invoices,\nget paid first. Then decide.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .appText(.detail)
                     .multilineTextAlignment(.center)
                 Spacer()
                 Button("Send my first invoice") { onFinish() }
@@ -220,7 +220,7 @@ private struct OnboardingPaywallFlow: View {
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.body.weight(.bold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.Colors.textSecondary)
                                 .padding(12)
                                 .background(.ultraThinMaterial)
                                 .clipShape(Circle())

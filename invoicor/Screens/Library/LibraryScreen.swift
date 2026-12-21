@@ -40,18 +40,17 @@ struct LibraryScreen: View {
             } else {
                 // Search bar
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField(activeTab == 0 ? "Search clients…" : "Search products…", text: $searchText)
                         .autocorrectionDisabled()
                     if !searchText.isEmpty {
                         Button { searchText = "" } label: {
-                            Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.Colors.textSecondary)
                         }
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color(.systemGray6))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 .padding(.horizontal, 16).padding(.vertical, 8)
 
                 Divider()
@@ -117,16 +116,14 @@ struct LibraryScreen: View {
                     Button { Task { await createNewProfile() } } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "plus.circle.fill")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Theme.Colors.brand)
                             Text("Add Business Profile")
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.blue)
+                                .appText(.detail, color: Theme.Colors.brand)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(Color.blue.opacity(0.06))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.blue.opacity(0.15), lineWidth: 1))
+                        .background(Theme.Colors.brandSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
                     }
                     .padding(.horizontal, 16)
                 }
@@ -134,7 +131,7 @@ struct LibraryScreen: View {
                 // Tier limit note
                 if !canAddProfile && businessProfiles.count > 0 {
                     Text("Your plan allows up to \(profileLimit) business profile\(profileLimit == 1 ? "" : "s").")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .appText(.caption)
                         .padding(.top, 4)
                 }
             }
@@ -154,7 +151,7 @@ struct LibraryScreen: View {
                         ZStack {
                             Circle().fill(avatarColor(for: profile.companyName.isEmpty ? "BP" : profile.companyName))
                             Text(avatarInitials(profile.companyName.isEmpty ? "BP" : profile.companyName))
-                                .font(.caption.weight(.bold)).foregroundStyle(.white)
+                                .appText(.label, color: Theme.Colors.onBrand)
                         }
                     }
                 }
@@ -164,34 +161,31 @@ struct LibraryScreen: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(profile.displayName)
-                            .font(.body.weight(.medium)).foregroundStyle(.primary)
+                            .appText(.bodyStrong)
                         if profile.isDefault {
                             Text("Default")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(.blue)
+                                .appText(.label, color: Theme.Colors.brand)
                                 .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .background(Theme.Colors.brandSoft, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                         }
                     }
                     if !profile.email.isEmpty {
                         Text(profile.email)
-                            .font(.caption).foregroundStyle(.secondary)
+                            .appText(.caption)
                     }
                     if !profile.formattedAddress.isEmpty {
                         Text(profile.formattedAddress)
-                            .font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+                            .appText(.caption, color: Theme.Colors.textTertiary).lineLimit(1)
                     }
                 }
 
                 Spacer()
 
                 Image(systemName: "chevron.right")
-                    .font(.caption).foregroundStyle(.tertiary)
+                    .font(.caption).foregroundStyle(Theme.Colors.textTertiary)
             }
             .padding(14)
-            .background(Color(.systemGray6).opacity(0.7))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .themeCard(radius: Theme.Radius.m)
         }
         .buttonStyle(.plain)
         .contextMenu {
@@ -317,21 +311,21 @@ struct LibraryScreen: View {
             ZStack {
                 Circle().fill(avatarColor(for: client.displayName))
                 Text(avatarInitials(client.displayName))
-                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                    .appText(.label, color: Theme.Colors.onBrand)
             }
             .frame(width: 40, height: 40)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(client.displayName)
-                    .font(.body.weight(.medium)).lineLimit(1)
+                    .appText(.bodyStrong).lineLimit(1)
                 HStack(spacing: 6) {
                     if stats.invoiceCount > 0 {
                         Text("\(stats.invoiceCount) inv.")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .appText(.caption)
                     }
                     if !client.email.isEmpty {
                         Text(client.email)
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .appText(.caption).lineLimit(1)
                     }
                 }
             }
@@ -341,8 +335,8 @@ struct LibraryScreen: View {
             if stats.totalPaid > 0 {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("\(defaultCurrencySymbol)\(String(format: "%.0f", stats.totalPaid))")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.green)
-                    Text("lifetime").font(.caption2).foregroundStyle(.secondary)
+                        .appText(.detail, color: Theme.Colors.success).fontWeight(.semibold)
+                    Text("lifetime").appText(.caption)
                 }
             }
         }
@@ -393,23 +387,23 @@ struct LibraryScreen: View {
             ZStack {
                 Circle().fill(avatarColor(for: product.name))
                 Text(avatarInitials(product.name))
-                    .font(.caption.weight(.bold)).foregroundStyle(.white)
+                    .appText(.label, color: Theme.Colors.onBrand)
             }
             .frame(width: 40, height: 40)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(product.name)
-                    .font(.body.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
+                    .appText(.bodyStrong).lineLimit(1)
                 if !product.description.isEmpty {
                     Text(product.description)
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .appText(.caption).lineLimit(1)
                 }
             }
 
             Spacer()
 
             Text("\(defaultCurrencySymbol)\(product.defaultPrice)")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                .appText(.detail, color: Theme.Colors.textPrimary).fontWeight(.semibold)
         }
         .padding(.vertical, 4)
     }
@@ -419,16 +413,15 @@ struct LibraryScreen: View {
     private func emptyState(icon: String, title: String, message: String, buttonTitle: String? = nil, action: @escaping () -> Void) -> some View {
         VStack(spacing: 16) {
             Spacer()
-            Image(systemName: icon).font(.system(size: 44)).foregroundStyle(.secondary)
-            Text(title).font(.headline)
-            Text(message).font(.subheadline).foregroundStyle(.secondary)
+            Image(systemName: icon).font(.system(size: 44)).foregroundStyle(Theme.Colors.textTertiary)
+            Text(title).appText(.headline)
+            Text(message).appText(.detail)
                 .multilineTextAlignment(.center).padding(.horizontal, 32)
             if let buttonTitle {
-                Button { action() } label: {
-                    Text(buttonTitle).font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 20).padding(.vertical, 10)
-                }
-                .buttonStyle(.borderedProminent).padding(.top, 4)
+                Button(buttonTitle) { action() }
+                    .buttonStyle(.primary)
+                    .padding(.horizontal, 48)
+                    .padding(.top, 4)
             }
             Spacer()
         }

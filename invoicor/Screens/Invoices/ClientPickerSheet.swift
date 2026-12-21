@@ -32,12 +32,11 @@ struct ClientPickerSheet: View {
             VStack(spacing: 0) {
                 // Search
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField("Search clients…", text: $searchText).autocorrectionDisabled()
                 }
                 .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Color(.systemGray6))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
                 .padding(.horizontal, 16).padding(.top, 8)
 
                 // New client toggle
@@ -48,8 +47,8 @@ struct ClientPickerSheet: View {
                         withAnimation { showNewClient = true }
                     } label: {
                         HStack(spacing: 8) {
-                            Image(systemName: "plus.circle.fill").foregroundStyle(.blue)
-                            Text("New Client").fontWeight(.medium)
+                            Image(systemName: "plus.circle.fill").foregroundStyle(Theme.Colors.brand)
+                            Text("New Client").appText(.bodyStrong)
                             Spacer()
                         }
                         .padding(12)
@@ -62,10 +61,10 @@ struct ClientPickerSheet: View {
                 // Client list
                 if filteredClients.isEmpty && !showNewClient {  // U24: no "No clients found" under the new-client form
                     VStack(spacing: 8) {
-                        Text("No clients found").font(.subheadline).foregroundStyle(.secondary)
+                        Text("No clients found").appText(.detail)
                         if !searchText.isEmpty {
                             Text("Try a different search or create a new client.")
-                                .font(.caption).foregroundStyle(.tertiary)
+                                .appText(.caption, color: Theme.Colors.textTertiary)
                         }
                     }
                     .padding(.top, 40)
@@ -102,19 +101,19 @@ struct ClientPickerSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "person.circle.fill")
-                    .font(.title3).foregroundStyle(.secondary)
+                    .font(.title3).foregroundStyle(Theme.Colors.textSecondary)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(client.displayName)
-                        .font(.body).foregroundStyle(.primary)
+                        .appText(.body)
                     if !client.email.isEmpty {
                         Text(client.email)
-                            .font(.caption).foregroundStyle(.secondary)
+                            .appText(.caption)
                     }
                 }
                 Spacer()
                 if selected?.publicId == client.publicId {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Theme.Colors.brand)
                 }
             }
             .padding(.vertical, 14).padding(.horizontal, 16)
@@ -128,10 +127,10 @@ struct ClientPickerSheet: View {
     private var newClientForm: some View {
         VStack(spacing: 12) {
             HStack {
-                Text("New Client").font(.subheadline.weight(.semibold))
+                Text("New Client").appText(.bodyStrong)
                 Spacer()
                 Button { withAnimation { showNewClient = false } } label: {
-                    Image(systemName: "xmark").font(.caption).foregroundStyle(.secondary)
+                    Image(systemName: "xmark").font(.caption).foregroundStyle(Theme.Colors.textSecondary)
                 }
             }
 
@@ -153,8 +152,7 @@ struct ClientPickerSheet: View {
             }
         }
         .padding(16)
-        .background(Color(.systemGray6).opacity(0.5))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .themeCard(radius: Theme.Radius.m)
     }
 
     private func saveNewClient() {

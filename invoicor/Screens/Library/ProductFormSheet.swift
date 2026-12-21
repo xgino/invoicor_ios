@@ -30,15 +30,14 @@ struct ProductFormSheet: View {
 
                     FormSection(title: "Pricing") {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Default Price").font(.caption).foregroundStyle(.secondary)
+                            Text("Default Price").appText(.caption)
                             HStack(spacing: 8) {
-                                Text(currencySymbol).foregroundStyle(.secondary).fontWeight(.medium)
+                                Text(currencySymbol).appText(.bodyStrong, color: Theme.Colors.textSecondary)
                                 TextField("0.00", text: $defaultPrice)
                                     .keyboardType(.decimalPad)
                                     .padding(.horizontal, 12).padding(.vertical, 10)
-                                    .background(Color(.systemBackground))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
+                                    .background(Theme.Colors.background, in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
                             }
                         }
                     }
@@ -57,7 +56,7 @@ struct ProductFormSheet: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "trash"); Text("Delete Product")
                             }
-                            .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .appText(.detail, color: Theme.Colors.danger).frame(maxWidth: .infinity).padding(.vertical, 12)
                         }
                     }
                 }

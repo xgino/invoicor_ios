@@ -31,12 +31,11 @@ struct MyFeedbackScreen: View {
         VStack(spacing: 16) {
             Image(systemName: "tray")
                 .font(.system(size: 44))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.Colors.textSecondary)
             Text("No submissions yet")
-                .font(.headline)
+                .appText(.headline)
             Text("Your feedback and bug reports will appear here.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .appText(.detail)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 20)
         }
@@ -66,19 +65,17 @@ struct MyFeedbackScreen: View {
 
                     // Subject
                     Text(item.subject)
-                        .font(.subheadline.weight(.medium))
+                        .appText(.bodyStrong)
                         .lineLimit(2)
 
                     // Message preview
                     Text(item.message)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .appText(.detail)
                         .lineLimit(2)
 
                     // Date
                     Text(formatDate(item.createdAt))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
                 }
                 .padding(16)
 
@@ -88,8 +85,7 @@ struct MyFeedbackScreen: View {
                 }
             }
         }
-        .background(Color(.systemGray6).opacity(0.7))
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .themeCard(radius: Theme.Radius.m)
     }
 
     // MARK: - Badge Component
@@ -141,11 +137,11 @@ struct MyFeedbackScreen: View {
 
     private func typeColor(_ type: String) -> Color {
         switch type {
-        case "bug":       return .red
-        case "feature":   return .yellow
-        case "question":  return .blue
-        case "complaint": return .orange
-        default:          return .gray
+        case "bug":       return Theme.Colors.danger
+        case "feature":   return Theme.Colors.warning
+        case "question":  return Theme.Colors.brand
+        case "complaint": return Theme.Colors.warning
+        default:          return Theme.Colors.textSecondary
         }
     }
 
@@ -162,12 +158,12 @@ struct MyFeedbackScreen: View {
 
     private func statusColor(_ status: String) -> Color {
         switch status {
-        case "new":         return .blue
-        case "seen":        return .orange
-        case "in_progress": return .purple
-        case "resolved":    return .green
-        case "wont_fix":    return .gray
-        default:            return .secondary
+        case "new":         return Theme.Colors.brand
+        case "seen":        return Theme.Colors.warning
+        case "in_progress": return Theme.Colors.brand
+        case "resolved":    return Theme.Colors.success
+        case "wont_fix":    return Theme.Colors.textSecondary
+        default:            return Theme.Colors.textSecondary
         }
     }
 

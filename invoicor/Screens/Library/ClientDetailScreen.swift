@@ -76,7 +76,7 @@ struct ClientDetailScreen: View {
                 if clientInvoices.isEmpty && !isEditing {
                     Button(role: .destructive) { showDeleteConfirm = true } label: {
                         HStack(spacing: 8) { Image(systemName: "trash"); Text("Delete Client") }
-                            .font(.subheadline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .appText(.detail, color: Theme.Colors.danger).frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
                 }
             }
@@ -94,12 +94,12 @@ struct ClientDetailScreen: View {
         VStack(spacing: 8) {
             ZStack {
                 Circle().fill(avatarColor)
-                Text(avatarInitials).font(.title2.weight(.bold)).foregroundStyle(.white)
+                Text(avatarInitials).appText(.title, color: Theme.Colors.onBrand)
             }.frame(width: 56, height: 56)
 
-            Text(client?.displayName ?? "").font(.title3.weight(.bold))
+            Text(client?.displayName ?? "").appText(.headline)
             if let c = client, !c.email.isEmpty {
-                Text(c.email).font(.caption).foregroundStyle(.secondary)
+                Text(c.email).appText(.caption)
             }
         }
         .frame(maxWidth: .infinity).padding(.bottom, 4)
@@ -109,19 +109,19 @@ struct ClientDetailScreen: View {
 
     private var statsRow: some View {
         HStack(spacing: 10) {
-            miniStat("Lifetime", "$\(String(format: "%.0f", totalPaid))", color: .green)
-            miniStat("Outstanding", outstanding > 0 ? "$\(String(format: "%.0f", outstanding))" : "—", color: outstanding > 0 ? .orange : .secondary)
-            miniStat("Invoices", "\(clientInvoices.count)", color: .blue)
+            miniStat("Lifetime", "$\(String(format: "%.0f", totalPaid))", color: Theme.Colors.success)
+            miniStat("Outstanding", outstanding > 0 ? "$\(String(format: "%.0f", outstanding))" : "—", color: outstanding > 0 ? Theme.Colors.warning : Theme.Colors.textSecondary)
+            miniStat("Invoices", "\(clientInvoices.count)", color: Theme.Colors.brand)
         }
     }
 
     private func miniStat(_ title: String, _ value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.headline.weight(.semibold)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
+            Text(title).appText(.caption)
+            Text(value).appText(.headline, color: color).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10).background(Color(.systemGray6).opacity(0.7)).clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(10).themeCard(radius: Theme.Radius.s)
     }
 
     // MARK: - Invoice History
@@ -129,7 +129,7 @@ struct ClientDetailScreen: View {
     private var invoiceHistory: some View {
         FormSection(title: "Invoices") {
             if clientInvoices.isEmpty {
-                Text("No invoices with this client yet.").font(.caption).foregroundStyle(.tertiary)
+                Text("No invoices with this client yet.").appText(.caption, color: Theme.Colors.textTertiary)
                     .frame(maxWidth: .infinity).padding(.vertical, 12)
             } else {
                 ForEach(clientInvoices) { invoice in
@@ -138,12 +138,12 @@ struct ClientDetailScreen: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(invoice.invoiceNumber).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
-                                Text(invoice.issueDate).font(.caption).foregroundStyle(.secondary)
+                                Text(invoice.invoiceNumber).appText(.bodyStrong)
+                                Text(invoice.issueDate).appText(.caption)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
-                                Text(invoice.totalFormatted).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
+                                Text(invoice.totalFormatted).appText(.bodyStrong)
                                 StatusBadge(status: invoice.status)
                             }
                         }.padding(.vertical, 4)
@@ -172,8 +172,8 @@ struct ClientDetailScreen: View {
         Group {
             if !value.isEmpty {
                 HStack(alignment: .top) {
-                    Text(label).font(.caption).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
-                    Text(value).font(.subheadline)
+                    Text(label).appText(.caption).frame(width: 70, alignment: .leading)
+                    Text(value).appText(.detail, color: Theme.Colors.textPrimary)
                     Spacer()
                 }
             }

@@ -111,13 +111,13 @@ struct BusinessProfileScreen: View {
                     } else if !logoBase64.isEmpty, let img = imageFromBase64(logoBase64) {
                         Image(uiImage: img).resizable().scaledToFill()
                     } else {
-                        Image(systemName: "building.2").font(.title2).foregroundStyle(.secondary)
+                        Image(systemName: "building.2").font(.title2).foregroundStyle(Theme.Colors.textSecondary)
                     }
                 }
                 .frame(width: 64, height: 64)
-                .background(Color(.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(.systemGray4), lineWidth: 0.5))
+                .background(Theme.Colors.background)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
@@ -130,7 +130,7 @@ struct BusinessProfileScreen: View {
                         .font(.subheadline.weight(.medium))
                     }
                     Text("PNG, JPG, SVG or WebP. Transparency preserved.")
-                        .font(.caption).foregroundStyle(.tertiary)
+                        .appText(.caption, color: Theme.Colors.textTertiary)
 
                     if logoImage != nil || !logoBase64.isEmpty {
                         Button {
@@ -138,7 +138,7 @@ struct BusinessProfileScreen: View {
                             newLogoBase64 = ""
                             logoBase64 = ""
                         } label: {
-                            Text("Remove Logo").font(.caption).foregroundStyle(.red)
+                            Text("Remove Logo").appText(.caption, color: Theme.Colors.danger)
                         }
                     }
                 }
@@ -214,14 +214,14 @@ struct BusinessProfileScreen: View {
                 items: languages, itemLabel: { $0.name },
                 isSelected: { $0.code == defaultLanguage }, onSelect: { defaultLanguage = $0.code })
             VStack(alignment: .leading, spacing: 6) {
-                Text("Default Tax Rate").font(.caption).foregroundStyle(.secondary)
+                Text("Default Tax Rate").appText(.caption)
                 HStack(spacing: 8) {
                     TextField("0.00", text: $defaultTaxRate).keyboardType(.decimalPad)
                         .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(Color(.systemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(.systemGray4), lineWidth: 0.5))
-                    Text("%").foregroundStyle(.secondary).fontWeight(.medium)
+                        .background(Theme.Colors.background)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
+                    Text("%").appText(.bodyStrong, color: Theme.Colors.textSecondary)
                 }
             }
             StyledFormField("Payment Terms", text: $defaultPaymentTerms, placeholder: "e.g. Net 30, Due on Receipt")

@@ -31,12 +31,12 @@ struct RegisterScreen: View {
                     Image("AppLogo")
                         .resizable().scaledToFit()
                         .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                        .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
+                        .themeShadow(.subtle)
 
-                    Text("Create Account").font(.title2.weight(.bold))
+                    Text("Create Account").appText(.title)
                     Text("Create your account to send your first invoice")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .appText(.detail)
                 }
                 .padding(.bottom, 32)
 
@@ -52,9 +52,9 @@ struct RegisterScreen: View {
 
                 // Divider
                 HStack {
-                    Rectangle().fill(Color(.systemGray4)).frame(height: 0.5)
-                    Text("or").font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
-                    Rectangle().fill(Color(.systemGray4)).frame(height: 0.5)
+                    Rectangle().fill(Theme.Colors.stroke).frame(height: 1)
+                    Text("or").appText(.caption).padding(.horizontal, 12)
+                    Rectangle().fill(Theme.Colors.stroke).frame(height: 1)
                 }
                 .padding(.horizontal, 24).padding(.vertical, 20)
 
@@ -67,14 +67,10 @@ struct RegisterScreen: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "envelope.fill").font(.body)
-                            Text("Continue with Email").font(.body.weight(.medium))
+                            Text("Continue with Email")
                         }
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Color(.systemGray6))
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
+                    .buttonStyle(.secondary)
                     .padding(.horizontal, 24)
                 }
 
@@ -82,15 +78,16 @@ struct RegisterScreen: View {
 
                 // Footer
                 HStack(spacing: 4) {
-                    Text("Already have an account?").foregroundStyle(.secondary)
+                    Text("Already have an account?").foregroundStyle(Theme.Colors.textSecondary)
                     Button("Sign In") { dismiss() }.fontWeight(.medium)
+                        .foregroundStyle(Theme.Colors.brand)
                 }
                 .font(.subheadline).padding(.bottom, 32)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.body.weight(.medium)).foregroundStyle(.secondary)
+                        Image(systemName: "xmark").font(.body.weight(.medium)).foregroundStyle(Theme.Colors.textSecondary)
                     }
                 }
             }
@@ -104,13 +101,13 @@ struct RegisterScreen: View {
             SecureFormField(label: "Confirm Password", text: $confirmPassword, placeholder: "Re-enter password")
 
             if passwordMismatch {
-                hint(icon: "exclamationmark.circle", text: "Passwords don't match", color: .red)
+                hint(icon: "exclamationmark.circle", text: "Passwords don't match", color: Theme.Colors.danger)
             } else if !password.isEmpty && password.count < 8 {
-                hint(icon: "info.circle", text: "At least 8 characters", color: .secondary)
+                hint(icon: "info.circle", text: "At least 8 characters", color: Theme.Colors.textSecondary)
             }
 
             if !errorMessage.isEmpty {
-                hint(icon: "exclamationmark.circle", text: errorMessage, color: .red)
+                hint(icon: "exclamationmark.circle", text: errorMessage, color: Theme.Colors.danger)
             }
 
             ButtonPrimary(title: "Create Account", isLoading: isLoading, isDisabled: !isValid) {
