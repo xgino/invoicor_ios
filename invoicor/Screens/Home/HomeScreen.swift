@@ -131,16 +131,6 @@ struct HomeScreen: View {
     private var prevCurrencyInvoices: [Invoice] { previousInvoices.filter { $0.currency == dominantCurrency } }
     private var excludedCount: Int { filteredInvoices.count - currencyInvoices.count }
 
-    private var currencySymbol: String {
-        let symbols: [String: String] = [
-            "USD": "$", "EUR": "€", "GBP": "£", "JPY": "¥", "CHF": "CHF",
-            "CAD": "CA$", "AUD": "A$", "INR": "₹", "BRL": "R$", "SEK": "kr",
-            "NOK": "kr", "DKK": "kr", "PLN": "zł", "TRY": "₺", "ZAR": "R",
-            "KRW": "₩", "SGD": "S$", "HKD": "HK$", "NZD": "NZ$", "ILS": "₪",
-        ]
-        return symbols[dominantCurrency] ?? dominantCurrency
-    }
-
     private var selectedProfile: BusinessProfile? {
         guard let id = selectedProfileId else { return nil }
         return profiles.first(where: { $0.publicId == id })
@@ -487,7 +477,7 @@ struct HomeScreen: View {
                         Spacer()
                         changeBadge(paidTotal, prevPaidTotal)
                     }
-                    Text("\(currencySymbol)\(fmtC(paidTotal))")
+                    Text(Money.compact(paidTotal, currency: dominantCurrency))
                         .appText(.headline, color: Theme.Colors.success)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -501,7 +491,7 @@ struct HomeScreen: View {
                         Spacer()
                         changeBadge(unpaid, prevUnpaid)
                     }
-                    Text(unpaid > 0 ? "\(currencySymbol)\(fmtC(unpaid))" : "None")
+                    Text(unpaid > 0 ? Money.compact(unpaid, currency: dominantCurrency) : "None")
                         .appText(.headline, color: unpaid > 0 ? Theme.Colors.warning : Theme.Colors.textSecondary)
                         .lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -642,7 +632,7 @@ struct HomeScreen: View {
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
                         AxisValueLabel {
-                            if let amt = value.as(Double.self) { Text("\(currencySymbol)\(fmtC(amt))").appText(.caption) }
+                            if let amt = value.as(Double.self) { Text(Money.compact(amt, currency: dominantCurrency)).appText(.caption) }
                         }
                     }
                 }
@@ -666,7 +656,7 @@ struct HomeScreen: View {
                         .clipShape(Circle())
                     Text(client.name).appText(.detail, color: Theme.Colors.textPrimary).lineLimit(1)
                     Spacer()
-                    Text("\(currencySymbol)\(fmtC(client.amount))")
+                    Text(Money.compact(client.amount, currency: dominantCurrency))
                         .font(.subheadline.weight(.semibold)).foregroundStyle(index == 0 ? Theme.Colors.brand : Theme.Colors.textPrimary)
                 }
                 .padding(.vertical, 4)
@@ -694,7 +684,7 @@ struct HomeScreen: View {
                     InvoiceListScreen(initialFilter: "sent")
                 } label: {
                     alertRow(icon: "clock.fill", color: Theme.Colors.warning,
-                             text: "\(currencySymbol)\(fmtC(unpaid)) awaiting payment", detail: nil)
+                             text: "\(Money.compact(unpaid, currency: dominantCurrency)) awaiting payment", detail: nil)
                 }
             }
         }
@@ -745,12 +735,6 @@ struct HomeScreen: View {
     }
 
     // MARK: - Helpers
-
-    private func fmtC(_ value: Double) -> String {
-        if value >= 10000 { return String(format: "%.0fk", value / 1000) }
-        if value >= 1000 { return String(format: "%.1fk", value / 1000) }
-        return String(format: "%.0f", value)
-    }
 
     private func parseDate(_ str: String) -> Date? {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.locale = Locale(identifier: "en_US_POSIX")

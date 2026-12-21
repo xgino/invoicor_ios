@@ -40,11 +40,18 @@ struct ClientDetailScreen: View {
         }
     }
 
+    /// The currency most of this client's invoices use (else the device region's).
+    private var clientCurrency: String {
+        var counts: [String: Int] = [:]
+        for inv in clientInvoices { counts[inv.currency, default: 0] += 1 }
+        return counts.max(by: { $0.value < $1.value })?.key ?? Locale.current.currency?.identifier ?? "EUR"
+    }
+
     private var totalPaid: Double {
-        clientInvoices.filter { $0.status == "paid" }.compactMap { Double($0.total) }.reduce(0, +)
+        clientInvoices.filter { $0.status == "paid" }.map { Money.apiDouble($0.total) }.reduce(0, +)
     }
     private var outstanding: Double {
-        clientInvoices.filter { $0.status == "sent" || $0.status == "overdue" }.compactMap { Double($0.total) }.reduce(0, +)
+        clientInvoices.filter { $0.status == "sent" || $0.status == "overdue" }.map { Money.apiDouble($0.total) }.reduce(0, +)
     }
 
     var body: some View {
@@ -109,8 +116,9 @@ struct ClientDetailScreen: View {
 
     private var statsRow: some View {
         HStack(spacing: 10) {
-            miniStat("Lifetime", "$\(String(format: "%.0f", totalPaid))", color: Theme.Colors.success)
-            miniStat("Outstanding", outstanding > 0 ? "$\(String(format: "%.0f", outstanding))" : "—", color: outstanding > 0 ? Theme.Colors.warning : Theme.Colors.textSecondary)
+            // F-14: was a hard-coded "$"; now the client's invoice currency.
+            miniStat("Lifetime", Money.format(totalPaid, currency: clientCurrency, cents: false), color: Theme.Colors.success)
+            miniStat("Outstanding", outstanding > 0 ? Money.format(outstanding, currency: clientCurrency, cents: false) : "—", color: outstanding > 0 ? Theme.Colors.warning : Theme.Colors.textSecondary)
             miniStat("Invoices", "\(clientInvoices.count)", color: Theme.Colors.brand)
         }
     }
@@ -139,7 +147,7 @@ struct ClientDetailScreen: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(invoice.invoiceNumber).appText(.bodyStrong)
-                                Text(invoice.issueDate).appText(.caption)
+                                Text(invoice.issueDateDisplay).appText(.caption)
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {

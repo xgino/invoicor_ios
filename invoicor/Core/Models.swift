@@ -308,7 +308,13 @@ struct Invoice: Codable, Identifiable, Equatable, Hashable, Sendable {
         return "No client"
     }
 
-    var totalFormatted: String { "\(currency) \(total)" }
+    /// "€ 54,45" (NL) / "€54.45" (EN), in the invoice's own currency (Money.swift).
+    var totalFormatted: String { Money.format(total, currency: currency) }
+
+    /// Issue date written for the user's region ("21 dec 2026"), not the raw "2026-12-21".
+    var issueDateDisplay: String {
+        issueDateParsed?.formatted(date: .abbreviated, time: .omitted) ?? issueDate
+    }
 
     /// Parsed issue date for sorting.
     var issueDateParsed: Date? { DateParsing.parseDate(issueDate) }

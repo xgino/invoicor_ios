@@ -215,7 +215,7 @@ struct BusinessProfileScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Default Tax Rate").appText(.caption)
                 HStack(spacing: 8) {
-                    TextField("0.00", text: $defaultTaxRate).keyboardType(.decimalPad)
+                    TextField("0", text: $defaultTaxRate).keyboardType(.decimalPad)
                         .themeTextInput()   // Theme.Input
                     Text("%").appText(.bodyStrong, color: Theme.Colors.textSecondary)
                 }
@@ -284,7 +284,7 @@ struct BusinessProfileScreen: View {
         bankName = p.bankName; iban = p.iban; swiftCode = p.swiftCode
         routingNumber = p.routingNumber; accountNumber = p.accountNumber
         defaultTemplate = p.defaultTemplate; defaultCurrency = p.defaultCurrency
-        defaultLanguage = p.defaultLanguage; defaultTaxRate = p.defaultTaxRate
+        defaultLanguage = p.defaultLanguage; defaultTaxRate = Money.inputString(p.defaultTaxRate)
         defaultPaymentTerms = p.defaultPaymentTerms; defaultDateFormat = p.defaultDateFormat
         defaultDueDays = String(p.defaultDueDays)
         logoBase64 = p.logo ?? ""
@@ -330,7 +330,7 @@ struct BusinessProfileScreen: View {
             "routing_number": routingNumber, "account_number": accountNumber,
             "default_template": defaultTemplate, "default_currency": defaultCurrency,
             "default_language": defaultLanguage,
-            "default_tax_rate": defaultTaxRate.isEmpty ? "0" : defaultTaxRate,
+            "default_tax_rate": Money.apiString(defaultTaxRate),   // "21,5" → "21.50"
             "default_payment_terms": defaultPaymentTerms,
             "default_date_format": defaultDateFormat,
             "default_due_days": Int(defaultDueDays) ?? 30,

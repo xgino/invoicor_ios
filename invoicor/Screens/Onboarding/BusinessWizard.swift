@@ -191,7 +191,7 @@ struct BusinessWizard: View {
         var body: [String: Any] = [
             "company_name": name,
             "default_currency": currency,
-            "default_tax_rate": taxRate.isEmpty ? "0" : taxRate,
+            "default_tax_rate": Money.apiString(taxRate),   // custom rate may be typed as "21,5"
             "default_payment_terms": termsText,
             "default_due_days": dueDays,
         ]
@@ -492,10 +492,6 @@ private struct WizardStepThree: View {
     @FocusState private var customTaxFocused: Bool
 
     private let currencies = ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "SEK", "NOK", "DKK", "PLN"]
-    private let currencySymbols: [String: String] = [
-        "USD": "$", "EUR": "€", "GBP": "£", "CAD": "C$", "AUD": "A$",
-        "CHF": "Fr", "SEK": "kr", "NOK": "kr", "DKK": "kr", "PLN": "zł"
-    ]
 
     // Payment terms with professional descriptions
     private let termOptions: [(key: String, label: String, desc: String)] = [
@@ -535,7 +531,7 @@ private struct WizardStepThree: View {
                         HStack(spacing: 10) {
                             ForEach(Array(currencies.enumerated()), id: \.element) { i, code in
                                 let isSelected = currency == code
-                                let symbol = currencySymbols[code] ?? code
+                                let symbol = Money.symbol(for: code)
                                 Button {
                                     withAnimation(.spring(response: 0.3)) { currency = code }
                                 } label: {

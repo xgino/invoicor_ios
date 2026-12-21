@@ -102,7 +102,7 @@ struct CreateInvoiceScreen: View {
 
     private var subtotal: Double { items.reduce(0) { $0 + $1.amount } }
     private var discountAmount: Double {
-        let val = Double(discountValue) ?? 0
+        let val = Money.parse(discountValue) ?? 0   // accepts "10,5" and "10.5"
         switch discountType {
         case "percent": return subtotal * (val / 100)
         case "fixed":   return min(val, subtotal)
@@ -111,7 +111,7 @@ struct CreateInvoiceScreen: View {
     }
     private var taxableAmount: Double { subtotal - discountAmount }
     private var taxAmount: Double {
-        let rate = Double(taxRate) ?? 0
+        let rate = Money.parse(taxRate) ?? 0
         if taxInclusive { return taxableAmount - (taxableAmount / (1 + rate / 100)) }
         return taxableAmount * (rate / 100)
     }
@@ -119,9 +119,7 @@ struct CreateInvoiceScreen: View {
         if taxInclusive { return taxableAmount }
         return taxableAmount + taxAmount
     }
-    private var currencySymbol: String {
-        currencies.first(where: { $0.code == currency })?.symbol ?? currency
-    }
+    private var currencySymbol: String { Money.symbol(for: currency) }
     private var isFormValid: Bool { selectedClient != nil && !items.isEmpty }
     private var selectedProfile: BusinessProfile? {
         businessProfiles.first(where: { $0.publicId == selectedProfileId })
@@ -242,7 +240,7 @@ struct CreateInvoiceScreen: View {
                 ClientPickerSheet(clients: $clients, selected: $selectedClient)
             }
             .sheet(isPresented: $showAddItem) {
-                AddItemSheet(currencySymbol: currencySymbol) { newItem in items.append(newItem) }
+                AddItemSheet(currency: currency) { newItem in items.append(newItem) }
             }
             .sheet(isPresented: $showTemplatePicker) {
                 TemplatePickerSheet(templates: templates, selected: $templateSlug)
@@ -308,8 +306,8 @@ struct CreateInvoiceScreen: View {
             templateSlug = profile.defaultTemplate
             currency = profile.defaultCurrency
             language = profile.defaultLanguage
-            if taxRate.isEmpty || taxRate == "0" {
-                taxRate = profile.defaultTaxRate
+            if (Money.parse(taxRate) ?? 0) == 0 {
+                taxRate = Money.inputString(profile.defaultTaxRate)   // "21", not "21.00"
             }
             if paymentTerms.isEmpty {
                 paymentTerms = profile.defaultPaymentTerms
@@ -386,11 +384,11 @@ struct CreateInvoiceScreen: View {
                             if !item.description.isEmpty {
                                 Text(item.description).appText(.caption).lineLimit(1)
                             }
-                            Text("\(formatQty(item.quantity)) x \(currencySymbol)\(formatPrice(item.unitPrice))")
+                            Text("\(formatQty(item.quantity)) × \(Money.format(item.unitPrice, currency: currency))")
                                 .appText(.caption)
                         }
                         Spacer()
-                        Text("\(currencySymbol)\(formatPrice(item.amount))").appText(.bodyStrong)
+                        Text(Money.format(item.amount, currency: currency)).appText(.bodyStrong)
                         Button { items.removeAll { $0.id == item.id } } label: {
                             Image(systemName: "trash").font(.caption).foregroundStyle(Theme.Colors.danger)
                         }
@@ -448,11 +446,11 @@ struct CreateInvoiceScreen: View {
         VStack(spacing: 8) {
             totalRow("Subtotal", value: subtotal)
             if discountAmount > 0 { totalRow("Discount", value: -discountAmount, color: Theme.Colors.success) }
-            if (Double(taxRate) ?? 0) > 0 { totalRow("Tax (\(taxRate)%)", value: taxAmount) }
+            if (Money.parse(taxRate) ?? 0) > 0 { totalRow("Tax (\(taxRate)%)", value: taxAmount) }
             Divider()
             HStack {
                 Text("Total").appText(.headline); Spacer()
-                Text("\(currencySymbol)\(formatPrice(total))").appText(.headline)
+                Text(Money.format(total, currency: currency)).appText(.headline)
             }
         }
         .padding(16)
@@ -464,7 +462,7 @@ struct CreateInvoiceScreen: View {
     private func totalRow(_ label: String, value: Double, color: Color = Theme.Colors.textPrimary) -> some View {
         HStack {
             Text(label).appText(.detail); Spacer()
-            Text("\(currencySymbol)\(formatPrice(value))").appText(.detail, color: color)
+            Text(Money.format(value, currency: currency)).appText(.detail, color: color)
         }
     }
 
@@ -479,10 +477,8 @@ struct CreateInvoiceScreen: View {
 
     // MARK: - Helpers
 
-    private func formatPrice(_ value: Double) -> String { String(format: "%.2f", value) }
-    private func formatQty(_ value: Double) -> String {
-        value.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", value) : String(format: "%.2f", value)
-    }
+    /// "2" or "1,5" (NL) / "1.5" (EN).
+    private func formatQty(_ value: Double) -> String { Money.inputString(value) }
     private var dateFormatter: DateFormatter { let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f }
     private var horizontalPadding: CGFloat {
         let w = UIScreen.main.bounds.width; if w > 430 { return 24 }; if w > 390 { return 20 }; return 16
@@ -561,8 +557,8 @@ struct CreateInvoiceScreen: View {
     private func prefillFromInvoice(_ inv: Invoice) {
         currency = inv.currency; language = inv.language
         templateSlug = inv.templateSlug; paymentTerms = inv.paymentTerms
-        notes = inv.notes; paymentUrl = inv.paymentUrl ?? ""; taxRate = inv.taxRate; taxInclusive = inv.taxInclusive
-        discountType = inv.discountType; discountValue = inv.discountValue
+        notes = inv.notes; paymentUrl = inv.paymentUrl ?? ""; taxRate = Money.inputString(inv.taxRate); taxInclusive = inv.taxInclusive
+        discountType = inv.discountType; discountValue = Money.inputString(inv.discountValue)
 
         let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"
         if mode == .edit {
@@ -593,13 +589,14 @@ struct CreateInvoiceScreen: View {
             "issue_date": dateFormatter.string(from: issueDate),
             "due_date": dateFormatter.string(from: dueDate),
             "payment_terms": paymentTerms, "notes": notes, "payment_url": paymentUrl,
-            "tax_rate": taxRate.isEmpty ? "0" : taxRate,
+            // Typed values may use a comma ("21,5"); the API always gets "21.50".
+            "tax_rate": Money.apiString(taxRate),
             "tax_inclusive": taxInclusive,
             "discount_type": discountType,
-            "discount_value": discountValue.isEmpty ? "0" : discountValue,
+            "discount_value": Money.apiString(discountValue),
             "items": items.enumerated().map { i, item in
                 ["name": item.name, "description": item.description,
-                 "quantity": String(item.quantity), "unit_price": String(item.unitPrice),
+                 "quantity": Money.apiString(item.quantity), "unit_price": Money.apiString(item.unitPrice),
                  "sort_order": i] as [String: Any]
             }
         ]

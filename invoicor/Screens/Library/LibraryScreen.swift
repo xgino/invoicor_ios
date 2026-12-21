@@ -13,7 +13,8 @@ struct LibraryScreen: View {
     @State private var searchText = ""
     @State private var showAddClient = false
     @State private var showAddProduct = false
-    @State private var defaultCurrencySymbol = "$"
+    /// The default business profile's currency; amounts are shown with Money.
+    @State private var defaultCurrency = Locale.current.currency?.identifier ?? "EUR"
     @State private var businessProfiles: [BusinessProfile] = []
     @State private var showBusinessProfile = false
     @State private var editProfileIndex: Int? = nil
@@ -79,7 +80,7 @@ struct LibraryScreen: View {
             ClientFormSheet(clients: $clients, editing: nil)
         }
         .sheet(isPresented: $showAddProduct, onDismiss: { Task { await refreshProducts() } }) {
-            ProductFormSheet(products: $products, editing: nil, currencySymbol: defaultCurrencySymbol)
+            ProductFormSheet(products: $products, editing: nil, currency: defaultCurrency)
         }
         .navigationDestination(isPresented: $showBusinessProfile) {
             BusinessProfileScreen()
@@ -333,7 +334,7 @@ struct LibraryScreen: View {
 
             if stats.totalPaid > 0 {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("\(defaultCurrencySymbol)\(String(format: "%.0f", stats.totalPaid))")
+                    Text(Money.format(stats.totalPaid, currency: defaultCurrency, cents: false))
                         .appText(.detail, color: Theme.Colors.success).fontWeight(.semibold)
                     Text("lifetime").appText(.caption)
                 }
@@ -375,7 +376,7 @@ struct LibraryScreen: View {
                 }
                 .listStyle(.plain)
                 .sheet(item: $editingProduct, onDismiss: { Task { await refreshProducts() } }) { product in
-                    ProductFormSheet(products: $products, editing: product, currencySymbol: defaultCurrencySymbol)
+                    ProductFormSheet(products: $products, editing: product, currency: defaultCurrency)
                 }
             }
         }
@@ -401,7 +402,7 @@ struct LibraryScreen: View {
 
             Spacer()
 
-            Text("\(defaultCurrencySymbol)\(product.defaultPrice)")
+            Text(Money.format(product.defaultPrice, currency: defaultCurrency))
                 .appText(.detail, color: Theme.Colors.textPrimary).fontWeight(.semibold)
         }
         .padding(.vertical, 4)
@@ -459,7 +460,7 @@ struct LibraryScreen: View {
             group.addTask { await refreshProducts() }
             group.addTask { await refreshInvoices() }
             group.addTask { await refreshBusinessProfiles() }
-            group.addTask { await loadCurrencySymbol() }
+            group.addTask { await loadDefaultCurrency() }
         }
         await MainActor.run { isLoading = false }
     }
@@ -488,12 +489,10 @@ struct LibraryScreen: View {
         }
     }
 
-    private func loadCurrencySymbol() async {
+    private func loadDefaultCurrency() async {
         if let profiles = try? await APIClient.shared.request([BusinessProfile].self, method: "GET", path: "/accounts/business-profiles/"),
-           let bp = profiles.first,
-           let currencies = try? await APIClient.shared.request([Currency].self, method: "GET", path: "/invoices/currencies/"),
-           let match = currencies.first(where: { $0.code == bp.defaultCurrency }) {
-            await MainActor.run { defaultCurrencySymbol = match.symbol }
+           let bp = profiles.first(where: { $0.isDefault }) ?? profiles.first {
+            await MainActor.run { defaultCurrency = bp.defaultCurrency }
         }
     }
 

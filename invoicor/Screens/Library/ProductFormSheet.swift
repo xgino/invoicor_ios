@@ -7,7 +7,9 @@ import SwiftUI
 struct ProductFormSheet: View {
     @Binding var products: [Product]
     let editing: Product?
-    let currencySymbol: String
+    /// Currency code ("EUR") of the default business profile.
+    let currency: String
+    private var currencySymbol: String { Money.symbol(for: currency) }
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
@@ -33,7 +35,7 @@ struct ProductFormSheet: View {
                             Text("Default Price").appText(.caption)
                             HStack(spacing: 8) {
                                 Text(currencySymbol).appText(.bodyStrong, color: Theme.Colors.textSecondary)
-                                TextField("0.00", text: $defaultPrice)
+                                TextField(Money.amountPlaceholder, text: $defaultPrice)
                                     .keyboardType(.decimalPad)
                                     .themeTextInput()   // Theme.Input
                             }
@@ -73,7 +75,7 @@ struct ProductFormSheet: View {
             }
             .onAppear {
                 if let p = editing {
-                    name = p.name; description = p.description; defaultPrice = p.defaultPrice
+                    name = p.name; description = p.description; defaultPrice = Money.inputString(p.defaultPrice)
                 }
             }
         }
@@ -84,7 +86,7 @@ struct ProductFormSheet: View {
         isSaving = true; errorMessage = ""
         let body: [String: Any] = [
             "name": name, "description": description,
-            "default_price": defaultPrice.isEmpty ? "0" : defaultPrice,
+            "default_price": Money.apiString(defaultPrice),   // "45,50" → "45.50"
         ]
         Task {
             do {

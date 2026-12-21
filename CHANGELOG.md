@@ -32,6 +32,7 @@ When you ship:
 
 ### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
 **What's New (draft)**
+> Amounts now look the way you write them: "€ 45,50" in the Netherlands, and you can type prices with a comma.
 > A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A fresh look: a new animated start screen and a cleaner, calmer design throughout. Typing is smoother too: the keyboard only shows up when you need it, closes when you scroll, and never makes you lose what you typed.
 
 **Changes (internal)**
@@ -83,6 +84,12 @@ When you ship:
   - **New Invoice:** Cancel asks "Discard this invoice?" (Discard changes / Keep editing) when the form has unsaved edits. Untouched forms close right away. It's an alert, because on iOS 26 a confirmation dialog from a toolbar button becomes a popover without "Keep editing".
   - **New Invoice:** the Payment Link field uses the URL keyboard, with no auto-capitalisation.
   - **Input style in Theme:** new `Theme.Input` tokens (fill, border, focus border, radius, padding) with `.themeInput(focused:)` and `.themeTextInput()`. Every field, picker, search bar and text editor uses it: a soft fill, no border, and a blue border while typing. `FormSection` no longer puts a grey card behind the fields (the "box in a box" look). Form sheets get a solid background (`.themeSheet()`), because the iOS 26 sheet glass was nearly the same color as the fields. The invoice totals use an outline so they don't look editable.
+  - **One money format (#19, I11, I18, F-14):** new `Core/Money.swift` is the single place for showing and reading amounts.
+    - **Shown** in the invoice's currency, the way the user's region writes it ("€ 54,45" for NL). Short forms like "€ 1,2k" on Home.
+    - **Replaces** the hard-coded "$" on client detail, "EUR 54.45" in lists, and three separate symbol tables.
+    - **Typed** amounts accept "45,50" and "45.50". Before, `Double("45,50")` was nil, so the price became 0.
+    - **Sent** to the API always as "45.50". Before, a comma tax rate was sent raw.
+    - **Dates** in invoice rows on client detail follow the region ("21 dec 2026").
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.

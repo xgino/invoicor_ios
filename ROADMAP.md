@@ -118,7 +118,7 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 - [x] **Design system rollout** (2026-12-21): every screen and shared component uses `Components/Theme.swift` (text styles, colors, cards, radius, shadows, button styles). Left raw on purpose: invoice-template thumbnails, avatar colors, the official Apple/Google sign-in looks, tiny badge fonts, the purple Upgrade/Duplicate accents.
 - [ ] **Re-test 2026-12-21 leftovers** (`docs/qa/RETEST_REPORT_2026-12-21.md`):
   - F-15: at the largest text size, the Home period control breaks words, and the New Invoice date rows get squeezed. Use a Menu at accessibility sizes, and stack the date rows.
-  - F-14: "$0 / $54" for EUR on client detail, and mixed "€54" / "EUR 54.45". This is fix list #19.
+  - ~~F-14: "$0 / $54" for EUR on client detail, and mixed "€54" / "EUR 54.45". This is fix list #19.~~ Done with `Core/Money.swift`.
   - F-19: category grid on the SE: staggered card heights, and the onboarding header overlaps the title when scrolled. This is #21/#27.
   - F-20: on the iPad, cap the welcome button width, and the copy says "iPhone".
   - F-02: on the SE's first launch the splash once cut straight to Welcome. Watch for it.

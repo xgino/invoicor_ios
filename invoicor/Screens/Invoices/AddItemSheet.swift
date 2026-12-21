@@ -5,7 +5,9 @@
 import SwiftUI
 
 struct AddItemSheet: View {
-    let currencySymbol: String
+    /// Invoice currency code ("EUR"); amounts are shown with Money.
+    let currency: String
+    private var currencySymbol: String { Money.symbol(for: currency) }
     let onAdd: (LocalItem) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -27,11 +29,11 @@ struct AddItemSheet: View {
     @State private var selectedProductId: String? = nil
 
     private var amount: Double {
-        (Double(quantity) ?? 0) * (Double(unitPrice) ?? 0)
+        (Money.parse(quantity) ?? 0) * (Money.parse(unitPrice) ?? 0)   // "1,5" × "45,50" works
     }
 
     private var isValid: Bool {
-        !name.isEmpty && (Double(unitPrice) ?? 0) > 0
+        !name.isEmpty && (Money.parse(unitPrice) ?? 0) > 0
     }
 
     /// True when the user has modified the item away from the saved product it came from
@@ -43,7 +45,7 @@ struct AddItemSheet: View {
         }
         return name != original.name ||
                description != original.description ||
-               unitPrice != original.defaultPrice
+               Money.parse(unitPrice) != Money.parse(original.defaultPrice)
     }
 
     /// Show "Save for later" when: no saved product selected (fresh custom), or modified from saved
@@ -108,7 +110,7 @@ struct AddItemSheet: View {
                                 Text(currencySymbol)
                                     .foregroundStyle(Theme.Colors.textSecondary)
                                     .fontWeight(.medium)
-                                TextField("0.00", text: $unitPrice)
+                                TextField(Money.amountPlaceholder, text: $unitPrice)
                                     .keyboardType(.decimalPad)
                                     .focused($unitPriceFocused)
                             }
@@ -120,7 +122,7 @@ struct AddItemSheet: View {
                         HStack {
                             Text("Line Total").appText(.body, color: Theme.Colors.textSecondary)
                             Spacer()
-                            Text("\(currencySymbol)\(String(format: "%.2f", amount))")
+                            Text(Money.format(amount, currency: currency))
                                 .appText(.headline)
                         }
                         .padding(.vertical, 4)   // a result, not an input: no box
@@ -216,7 +218,7 @@ struct AddItemSheet: View {
                     }
                 }
                 Spacer()
-                Text("\(currencySymbol)\(product.defaultPrice)")
+                Text(Money.format(product.defaultPrice, currency: currency))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.Colors.textPrimary)
             }
             .padding(.vertical, 14).padding(.horizontal, 20)
@@ -233,19 +235,20 @@ struct AddItemSheet: View {
             Task {
                 _ = try? await APIClient.shared.request(
                     Product.self, method: "POST", path: "/invoices/products/",
-                    body: ["name": name, "description": description, "default_price": unitPrice]
+                    body: ["name": name, "description": description, "default_price": Money.apiString(unitPrice)]
                 )
                 await MainActor.run { isSavingProduct = false }
             }
         }
-        onAdd(LocalItem(name: name, description: description, quantity: Double(quantity) ?? 1, unitPrice: Double(unitPrice) ?? 0))
+        onAdd(LocalItem(name: name, description: description,
+                        quantity: Money.parse(quantity) ?? 1, unitPrice: Money.parse(unitPrice) ?? 0))
         dismiss()
     }
 
     private func selectProduct(_ product: Product) {
         name = product.name
         description = product.description
-        unitPrice = product.defaultPrice
+        unitPrice = Money.inputString(product.defaultPrice)   // "45,50" on a Dutch phone
         quantity = "1"
         selectedProductId = product.publicId
         saveAsProduct = false
