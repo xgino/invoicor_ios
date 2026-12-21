@@ -72,6 +72,10 @@ struct CreateInvoiceScreen: View {
     @State private var notes = ""
     @State private var paymentUrl = ""
 
+    /// Form state right after loading, to tell whether Cancel would throw away changes.
+    @State private var initialSnapshot: String?
+    @State private var showDiscardConfirm = false
+
     // Business profile
     @State private var businessProfiles: [BusinessProfile] = []
     @State private var selectedProfileId: String = ""
@@ -220,8 +224,18 @@ struct CreateInvoiceScreen: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { isPresented = false }
+                    Button("Cancel") {
+                        if hasUnsavedChanges { showDiscardConfirm = true } else { isPresented = false }
+                    }
                 }
+            }
+            // An alert (not a confirmationDialog): on iOS 26 a dialog from a toolbar button becomes a
+            // popover without the "Keep editing" option.
+            .alert("Discard this invoice?", isPresented: $showDiscardConfirm) {
+                Button("Discard changes", role: .destructive) { isPresented = false }
+                Button("Keep editing", role: .cancel) {}
+            } message: {
+                Text("Your changes haven't been saved.")
             }
             .task { await loadFormData() }
             .sheet(isPresented: $showClientPicker) {
@@ -484,6 +498,25 @@ struct CreateInvoiceScreen: View {
 
     // MARK: - Load Form Data
 
+    // MARK: - Unsaved Changes
+
+    /// Everything the user can edit, as one comparable value.
+    private var formSnapshot: String {
+        let itemsPart = items.map { "\($0.name)|\($0.description)|\($0.quantity)|\($0.unitPrice)" }.joined(separator: ";")
+        return [
+            selectedClient?.publicId ?? "", selectedProfileId,
+            "\(issueDate.timeIntervalSince1970.rounded())", "\(dueDate.timeIntervalSince1970.rounded())",
+            paymentTerms, currency, language, templateSlug, itemsPart,
+            taxRate, "\(taxInclusive)", discountType, discountValue, notes, paymentUrl,
+        ].joined(separator: "\u{1F}")
+    }
+
+    /// True when the form was edited and not saved yet.
+    private var hasUnsavedChanges: Bool {
+        guard savedInvoiceId == nil, let initialSnapshot else { return false }
+        return formSnapshot != initialSnapshot
+    }
+
     private func loadFormData() async {
         do {
             async let cReq = APIClient.shared.request([Currency].self, method: "GET", path: "/invoices/currencies/")
@@ -522,7 +555,7 @@ struct CreateInvoiceScreen: View {
                 }
 
                 isLoading = false
-                // ADD THIS LINE:
+                initialSnapshot = formSnapshot
                 Analytics.shared.track(.invoiceStarted)
             }
         } catch {
