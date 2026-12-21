@@ -308,7 +308,7 @@ final class OnboardingManager {
         }
         Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: UIApplication.didEnterBackgroundNotification) {
-                await self?.flushEvents()
+                await self?.flushInBackground()
             }
         }
     }
@@ -638,6 +638,17 @@ final class OnboardingManager {
                 return
             }
         }
+    }
+
+    /// When the user leaves the app, ask iOS for extra time so the last events
+    /// (e.g. the page where they quit) are sent before the app is suspended.
+    /// Anything still unsent stays saved on the phone and goes out at the next launch.
+    private func flushInBackground() async {
+        guard !eventQueue.isEmpty else { return }
+        nextSendAttempt = .distantPast  // leaving the app: don't wait for a backoff
+        let taskId = UIApplication.shared.beginBackgroundTask(withName: "onboarding-events")
+        await flushEvents()
+        if taskId != .invalid { UIApplication.shared.endBackgroundTask(taskId) }
     }
 
     private enum SendResult { case accepted, dropped, retryLater }

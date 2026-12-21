@@ -194,8 +194,8 @@ private struct OnboardingPaywallFlow: View {
             NavigationStack {
                 PaywallView(offering: offering, displayCloseButton: false)
                     .onAppear {
-                        // I25: the onboarding paywall reports to our API. The X is shown
-                        // right away for now (soft 3 s delay is a separate roadmap item).
+                        // I25: the onboarding paywall reports to our API.
+                        // Paywall design (incl. close button timing) is managed in RevenueCat.
                         OnboardingManager.shared.trackPaywall(.paywallViewed)
                         OnboardingManager.shared.trackPaywall(.paywallCloseVisible)
                     }

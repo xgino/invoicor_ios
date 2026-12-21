@@ -59,7 +59,7 @@ Spec: handoff §2.
 ## 📋 1.7.0 — Server-driven onboarding
 
 **Contract: [`docs/handoffs/ONBOARDING_FLOW_API_2026-12-21.md`](docs/handoffs/ONBOARDING_FLOW_API_2026-12-21.md). It wins over everything else.** Background: ONBOARDING_V1 and IOS_HANDOFF §3. Agree the contract with the API agent before coding.
-Decisions: English first, tap-only (no keyboard), no time promises, soft paywall, business type is the key question.
+Decisions: English first, tap-only (no keyboard), no time promises, business type is the key question.
 
 ### Files (keep it simple: same structure as the rest of the app, no new files)
 | File | Change |
@@ -83,7 +83,6 @@ Decisions: English first, tap-only (no keyboard), no time promises, soft paywall
   - Onboarding paywall: `paywall_viewed`, `paywall_close_visible`, `paywall_closed`, `trial_started`, `purchase_failed`, `restore_tapped` (covers I25 on this branch)
   - PostHog mirror of `step_viewed` / `answer_submitted` in Release builds only
   - ❓ For the API agent: built-in fallback sessions send `config_version: 0`. Please accept and label them as "built-in"
-  - Still to do: soft paywall (X after about 3 s); `paywall_close_visible` currently fires immediately
 - [ ] 6. Manual test against the local API (contract §10), including the fallback cases. Set `AppConfig.useLocalAPI = true` (Debug only); `http://localhost` may need `NSAllowsLocalNetworking` in the Debug Info.plist
 - [ ] Dynamic Type + VoiceOver on both page types
 
@@ -94,7 +93,6 @@ Decisions: English first, tap-only (no keyboard), no time promises, soft paywall
 - [ ] **"Complete your invoice" sheet** before the first share (in `sharePDF()` before `generatePDF`, and on "Mark as Sent"); fields from `/invoice-requirements/`; "Add and send" / "Send without"; warning badge; shown again on invoices 2–3
 - [ ] Dashboard card after the first share: "Add your address…" (dismissable)
 - [ ] Events: `profile_completion_prompt_shown` / `_saved` / `_skipped` (`fields_missing`)
-- [ ] Soft paywall after the first invoice: price per day from the store's localized price; no "coffee" comparisons
 - [ ] Remove the old `trackStep` / `/config/` calls and the 3-page `BusinessWizard` (the wizard is replaced by the 1-screen version)
 
 ### Answered (iOS questions in ONBOARDING_V1 §7)
@@ -153,6 +151,7 @@ Decisions: English first, tap-only (no keyboard), no time promises, soft paywall
 - 2026-12-20 — Build our own server-driven onboarding instead of RevenueCat Funnels (RC paywall editor has no input components; no drop-off data on intro screens). RC stays for the paywall step only.
 - 2026-12-20 — Data wording: your data is stored in the EU, while usage analytics may be processed in the US. Copy is in item 19 (N12).
 - 2026-12-21 — Dynamic onboarding goes in the existing files (`OnboardingManager` + `OnboardingFlow`), with no new folders. It replaces the static screens; the fallback is a built-in copy of config v1 drawn by the same renderer. Tests are deferred to the backlog.
+- 2026-12-21 — **No custom soft paywall in the app:** the paywall design (close button timing, price wording) is handled in RevenueCat.
 - 2026-12-20 — **I36 dropped:** leave `SubscriptionKey_22F4BA53.h8` as is; don't touch it.
 
 ---
