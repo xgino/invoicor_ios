@@ -82,6 +82,7 @@ When you ship:
   - **New Invoice:** the Tax Rate and Discount fields scroll to the middle of the screen when focused, instead of hiding behind the keyboard's Done bar.
   - **New Invoice:** Cancel asks "Discard this invoice?" (Discard changes / Keep editing) when the form has unsaved edits. Untouched forms close right away. It's an alert, because on iOS 26 a confirmation dialog from a toolbar button becomes a popover without "Keep editing".
   - **New Invoice:** the Payment Link field uses the URL keyboard, with no auto-capitalisation.
+  - **Input style in Theme:** new `Theme.Input` tokens (fill, border, focus border, radius, padding) with `.themeInput(focused:)` and `.themeTextInput()`. Every field, picker, search bar and text editor uses it: a soft fill, no border, and a blue border while typing. `FormSection` no longer puts a grey card behind the fields (the "box in a box" look). Form sheets get a solid background (`.themeSheet()`), because the iOS 26 sheet glass was nearly the same color as the fields. The invoice totals use an outline so they don't look editable.
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.

@@ -115,9 +115,8 @@ struct BusinessProfileScreen: View {
                     }
                 }
                 .frame(width: 64, height: 64)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
+                .background(Theme.Input.fill)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.Input.radius, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
@@ -217,10 +216,7 @@ struct BusinessProfileScreen: View {
                 Text("Default Tax Rate").appText(.caption)
                 HStack(spacing: 8) {
                     TextField("0.00", text: $defaultTaxRate).keyboardType(.decimalPad)
-                        .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(Theme.Colors.background)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
+                        .themeTextInput()   // Theme.Input
                     Text("%").appText(.bodyStrong, color: Theme.Colors.textSecondary)
                 }
             }
@@ -418,5 +414,6 @@ struct TemplatePickerSheet: View {
             .navigationTitle("Invoice Template").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 }

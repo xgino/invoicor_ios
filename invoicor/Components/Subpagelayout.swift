@@ -158,11 +158,11 @@ struct FormSection<Content: View>: View {
             Text(title)
                 .appText(.label)
 
+            // No card behind the fields: the inputs carry their own fill (Theme.Input),
+            // so a grey box around them only added a second frame.
             VStack(spacing: 14) {
                 content
             }
-            .padding(16)
-            .themeCard(radius: Theme.Radius.m)
 
             if let footer {
                 Text(footer)

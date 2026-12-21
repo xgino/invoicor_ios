@@ -79,6 +79,25 @@ enum Theme {
         static let xl: CGFloat = 20    // large cards, sheets
     }
 
+    // MARK: - Inputs (text fields, pickers, search bars)
+
+    /// One look for every input: a soft fill with no border at rest, and a brand border while typing.
+    /// Used through `.themeInput(focused:)` / `.themeTextInput()`. Change it here and every field follows.
+    enum Input {
+        static let fill        = Color(light: 0xF2F3F7, dark: 0x1C1C1F)
+        static let border      = Color.clear            // resting border (clear = borderless)
+        static let focusBorder = Theme.Colors.brand     // while typing
+        static let borderWidth: CGFloat = 2
+        static let radius      = Theme.Radius.m
+        static let paddingH: CGFloat = 14
+        static let paddingV: CGFloat = 12
+        /// Smaller padding for inline fields (tax %, search bars).
+        static let compactPaddingH: CGFloat = 10
+        static let compactPaddingV: CGFloat = 8
+        /// Space between a field's label and the field.
+        static let labelSpacing: CGFloat = 6
+    }
+
     // MARK: - Shadows (kept light on purpose: premium = barely there)
 
     enum Shadow {
@@ -165,10 +184,54 @@ extension View {
         background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
+    /// The standard input look (fill, corners, padding, focus border). Pass `focused` when you
+    /// track focus yourself; for a plain TextField use `.themeTextInput()`, which tracks it for you.
+    func themeInput(focused: Bool = false, compact: Bool = false) -> some View {
+        modifier(ThemeInputStyle(focused: focused, compact: compact))
+    }
+
+    /// `.themeInput()` for a single TextField/SecureField: shows the brand border while it's focused.
+    func themeTextInput(compact: Bool = false) -> some View {
+        modifier(ThemeTextInputModifier(compact: compact))
+    }
+
+    /// Solid page background for sheets. On iOS 26 sheets default to a light grey glass that
+    /// is close to the input fill, which made fields nearly invisible. Apply on the sheet's root view.
+    func themeSheet() -> some View {
+        presentationBackground(Theme.Colors.background)
+    }
+
     /// One of the named shadows.
     func themeShadow(_ shadow: Theme.Shadow) -> some View {
         let spec = shadow.spec
         return self.shadow(color: spec.color, radius: spec.radius, y: spec.y)
+    }
+}
+
+private struct ThemeInputStyle: ViewModifier {
+    let focused: Bool
+    let compact: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Input.radius, style: .continuous)
+        content
+            .padding(.horizontal, compact ? Theme.Input.compactPaddingH : Theme.Input.paddingH)
+            .padding(.vertical, compact ? Theme.Input.compactPaddingV : Theme.Input.paddingV)
+            .background(Theme.Input.fill, in: shape)
+            .overlay(shape.strokeBorder(focused ? Theme.Input.focusBorder : Theme.Input.border,
+                                        lineWidth: Theme.Input.borderWidth))
+            .animation(.easeOut(duration: 0.15), value: focused)
+    }
+}
+
+private struct ThemeTextInputModifier: ViewModifier {
+    let compact: Bool
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($isFocused)
+            .themeInput(focused: isFocused, compact: compact)
     }
 }
 

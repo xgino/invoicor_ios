@@ -125,8 +125,7 @@ struct InvoiceListScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .themeCard(radius: Theme.Radius.s)
+                .themeInput(compact: true)   // Theme.Input
 
                 // Filter button with badge
                 Button { showFilters.toggle() } label: {

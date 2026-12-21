@@ -95,6 +95,7 @@ struct ClientFormSheet: View {
                 }
             }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     private func saveClient() {

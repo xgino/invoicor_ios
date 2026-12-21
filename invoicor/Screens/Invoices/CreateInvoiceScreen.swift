@@ -338,10 +338,7 @@ struct CreateInvoiceScreen: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.Colors.textTertiary)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                .themeInput()   // Theme.Input
                 .contentShape(Rectangle())
             }
         }
@@ -398,10 +395,7 @@ struct CreateInvoiceScreen: View {
                             Image(systemName: "trash").font(.caption).foregroundStyle(Theme.Colors.danger)
                         }
                     }
-                    .padding(12)
-                    .background(Theme.Colors.background)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                    .themeInput()   // Theme.Input
                 }
             }
             if items.count < maxInvoiceItems {
@@ -425,10 +419,7 @@ struct CreateInvoiceScreen: View {
                 TextField("0", text: $taxRate)
                     .focused($focusedAmountField, equals: .tax)
                     .keyboardType(.decimalPad).multilineTextAlignment(.trailing).frame(width: 60)
-                    .padding(.horizontal, 10).padding(.vertical, 8)
-                    .background(Theme.Colors.background)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                    .themeInput(focused: focusedAmountField == .tax, compact: true)
                 Text("%").foregroundStyle(Theme.Colors.textSecondary)
             }
             .id(AmountField.tax)
@@ -443,9 +434,7 @@ struct CreateInvoiceScreen: View {
                 HStack {
                     TextField("0", text: $discountValue).keyboardType(.decimalPad)
                         .focused($focusedAmountField, equals: .discount)
-                        .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(Theme.Colors.background).clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                        .themeInput(focused: focusedAmountField == .discount)
                     Text(discountType == "percent" ? "%" : currencySymbol).foregroundStyle(Theme.Colors.textSecondary).fontWeight(.medium)
                 }
                 .id(AmountField.discount)
@@ -466,7 +455,10 @@ struct CreateInvoiceScreen: View {
                 Text("\(currencySymbol)\(formatPrice(total))").appText(.headline)
             }
         }
-        .padding(16).themeCard(radius: Theme.Radius.m)
+        .padding(16)
+        // Outline, not a filled card: a fill like the inputs' made the totals look editable.
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
+            .stroke(Theme.Colors.stroke, lineWidth: 1))
     }
 
     private func totalRow(_ label: String, value: Double, color: Color = Theme.Colors.textPrimary) -> some View {

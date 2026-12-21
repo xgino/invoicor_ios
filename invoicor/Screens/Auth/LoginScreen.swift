@@ -97,6 +97,7 @@ struct LoginScreen: View {
             .padding(.top, 8)
         }
         .sheet(isPresented: $showRegister) { RegisterScreen() }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     private var emailForm: some View {

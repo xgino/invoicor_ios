@@ -41,7 +41,7 @@ struct StyledFormField: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Input.labelSpacing) {
             Text(label)
                 .appText(.caption)
             TextField(placeholder, text: $text, axis: maxLines > 1 ? .vertical : .horizontal)
@@ -49,14 +49,7 @@ struct StyledFormField: View {
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(autocap)
                 .autocorrectionDisabled()
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
-                        .stroke(Theme.Colors.stroke, lineWidth: 1)
-                )
+                .themeTextInput()   // Theme.Input
         }
     }
 }
@@ -68,9 +61,10 @@ struct SecureFormField: View {
     @Binding var text: String
     var placeholder: String = ""
     @State private var showPassword = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Input.labelSpacing) {
             Text(label)
                 .appText(.caption)
             HStack(spacing: 8) {
@@ -83,6 +77,7 @@ struct SecureFormField: View {
                 }
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .focused($isFocused)
 
                 Button {
                     showPassword.toggle()
@@ -92,14 +87,7 @@ struct SecureFormField: View {
                         .frame(width: 24, height: 24)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(Theme.Colors.background)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
-                    .stroke(Theme.Colors.stroke, lineWidth: 1)
-            )
+            .themeInput(focused: isFocused)   // Theme.Input
         }
     }
 }
@@ -111,30 +99,27 @@ struct FormTextEditor: View {
     @Binding var text: String
     var placeholder: String = ""
     var minHeight: CGFloat = 100
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Input.labelSpacing) {
             Text(label)
                 .appText(.caption)
             ZStack(alignment: .topLeading) {
                 TextEditor(text: $text)
+                    .scrollContentBackground(.hidden)   // let the Theme.Input fill show
                     .frame(minHeight: minHeight)
-                    .padding(4)
+                    .focused($isFocused)
 
                 if text.isEmpty {
                     Text(placeholder)
                         .foregroundStyle(Theme.Colors.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 8)
                         .allowsHitTesting(false)
                 }
             }
-            .background(Theme.Colors.background)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
-                    .stroke(Theme.Colors.stroke, lineWidth: 1)
-            )
+            .themeInput(focused: isFocused, compact: true)   // Theme.Input
         }
     }
 }
@@ -158,7 +143,7 @@ struct FormPicker<Item: Identifiable>: View {
     let onSelect: (Item) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Input.labelSpacing) {
             Text(label)
                 .appText(.caption)
             Menu {
@@ -183,14 +168,7 @@ struct FormPicker<Item: Identifiable>: View {
                         .font(.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
-                        .stroke(Theme.Colors.stroke, lineWidth: 1)
-                )
+                .themeInput()   // Theme.Input
             }
         }
     }
@@ -204,7 +182,7 @@ struct FormTappableRow: View {
     let action: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Theme.Input.labelSpacing) {
             Text(label)
                 .appText(.caption)
             Button(action: action) {
@@ -216,15 +194,31 @@ struct FormTappableRow: View {
                         .font(.caption)
                         .foregroundStyle(Theme.Colors.textSecondary)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous)
-                        .stroke(Theme.Colors.stroke, lineWidth: 1)
-                )
+                .themeInput()   // Theme.Input
             }
         }
+    }
+}
+
+// MARK: - Preview (design check for Theme.Input)
+
+#Preview("Form fields") {
+    @Previewable @State var name = "Jansen Loodgieters"
+    @Previewable @State var email = ""
+    @Previewable @State var password = ""
+    @Previewable @State var notes = ""
+    ScrollView {
+        VStack(alignment: .leading, spacing: 24) {
+            FormSection(title: "Company") {
+                StyledFormField("Company Name", text: $name, placeholder: "Your company")
+                StyledFormField("Email", text: $email, placeholder: "you@email.com", keyboard: .emailAddress)
+                SecureFormField(label: "Password", text: $password, placeholder: "Minimum 8 characters")
+            }
+            FormSection(title: "Extra") {
+                FormTappableRow(label: "Template", displayText: "Classic") {}
+                FormTextEditor(label: "Notes", text: $notes, placeholder: "Thanks for your business")
+            }
+        }
+        .padding(20)
     }
 }

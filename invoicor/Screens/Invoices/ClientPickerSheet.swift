@@ -42,8 +42,7 @@ struct ClientPickerSheet: View {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField("Search clients…", text: $searchText).autocorrectionDisabled()
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+                .themeInput(compact: true)   // Theme.Input
                 .padding(.horizontal, 16).padding(.top, 8)
 
                 // New client toggle
@@ -99,6 +98,7 @@ struct ClientPickerSheet: View {
                 }
             }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     // MARK: - Client Row (full width tappable)
@@ -160,7 +160,9 @@ struct ClientPickerSheet: View {
             }
         }
         .padding(16)
-        .themeCard(radius: Theme.Radius.m)
+        // Outline instead of a grey card, so the filled inputs stay visible.
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.l, style: .continuous)
+            .stroke(Theme.Colors.stroke, lineWidth: 1))
     }
 
     private func saveNewClient() {

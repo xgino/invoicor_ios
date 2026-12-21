@@ -29,6 +29,7 @@ struct ReviewGateSheet: View {
                 gateView
             }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
         .interactiveDismissDisabled(isSending)
     }
 
@@ -105,14 +106,9 @@ struct ReviewGateSheet: View {
                 .appText(.detail)
 
             TextEditor(text: $feedbackMessage)
+                .scrollContentBackground(.hidden)   // let the Theme.Input fill show
                 .frame(minHeight: 120)
-                .padding(8)
-                .background(Theme.Colors.background)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: Theme.Radius.m, style: .continuous)
-                        .stroke(Theme.Colors.stroke, lineWidth: 1)
-                )
+                .themeTextInput(compact: true)   // Theme.Input
                 .padding(.horizontal, 24)
 
             VStack(spacing: 12) {

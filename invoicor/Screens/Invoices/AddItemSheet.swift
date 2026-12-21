@@ -9,6 +9,7 @@ struct AddItemSheet: View {
     let onAdd: (LocalItem) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    @FocusState private var unitPriceFocused: Bool
     @State private var activeTab = 0
     @State private var name = ""
     @State private var description = ""
@@ -85,6 +86,7 @@ struct AddItemSheet: View {
             }
             .task { await loadProducts() }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     // MARK: - Custom Item Form
@@ -108,12 +110,9 @@ struct AddItemSheet: View {
                                     .fontWeight(.medium)
                                 TextField("0.00", text: $unitPrice)
                                     .keyboardType(.decimalPad)
+                                    .focused($unitPriceFocused)
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 10)
-                            .background(Theme.Colors.background)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                            .themeInput(focused: unitPriceFocused)   // Theme.Input
                         }
                     }
 
@@ -124,10 +123,7 @@ struct AddItemSheet: View {
                             Text("\(currencySymbol)\(String(format: "%.2f", amount))")
                                 .appText(.headline)
                         }
-                        .padding(12)
-                        .background(Theme.Colors.background)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 1))
+                        .padding(.vertical, 4)   // a result, not an input: no box
                     }
                 }
 
@@ -182,8 +178,7 @@ struct AddItemSheet: View {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.Colors.textSecondary)
                     TextField("Search saved items…", text: $searchText).autocorrectionDisabled()
                 }
-                .padding(.horizontal, 12).padding(.vertical, 10)
-                .themeCard(radius: Theme.Radius.s)
+                .themeInput(compact: true)   // Theme.Input
                 .padding(.horizontal, 20).padding(.top, 8)
 
                 if isLoadingProducts {

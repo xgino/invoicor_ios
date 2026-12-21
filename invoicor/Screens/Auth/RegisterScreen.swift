@@ -101,6 +101,7 @@ struct RegisterScreen: View {
                 }
             }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     private var emailForm: some View {

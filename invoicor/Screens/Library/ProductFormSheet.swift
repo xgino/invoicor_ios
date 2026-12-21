@@ -35,9 +35,7 @@ struct ProductFormSheet: View {
                                 Text(currencySymbol).appText(.bodyStrong, color: Theme.Colors.textSecondary)
                                 TextField("0.00", text: $defaultPrice)
                                     .keyboardType(.decimalPad)
-                                    .padding(.horizontal, 12).padding(.vertical, 10)
-                                    .background(Theme.Colors.background, in: RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
-                                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous).stroke(Theme.Colors.stroke, lineWidth: 0.5))
+                                    .themeTextInput()   // Theme.Input
                             }
                         }
                     }
@@ -79,6 +77,7 @@ struct ProductFormSheet: View {
                 }
             }
         }
+        .themeSheet()   // Theme.swift: solid background so inputs stay visible
     }
 
     private func saveProduct() {

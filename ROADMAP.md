@@ -127,6 +127,7 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
   - ~~New Invoice: when the Tax Rate field gets focus, it stays behind the keyboard's Done bar~~ (fixed). ~~Cancel after editing doesn't ask "Discard changes?"~~ (fixed).
   - New Invoice: tapping a filled number field puts the cursor before the value ("5" + "21.00" → "521.00"). Select all on focus.
   - iOS 26: the floating keyboard "Done" button covers the right end of a text field that sits just above the keyboard (Payment Terms).
+  - Design: the New Invoice date pickers are system pills, so they look different from the other fields. In Library, business rows are cards and client rows are plain.
   - Polish: one close-button style (X vs Cancel), one phone placeholder, Return goes to the next field on Login/Register.
 - [ ] **Design QA pass:** look through every screen in light and dark mode after the migration. Things to check: Home "previous period" bars (may be too faint), the Paywall quiz (was dark, now follows light/dark), "3 invoices on us" at 34pt on small phones, and the "DEFAULT" badge (now uppercase).
 - [ ] **Tests (deferred 2026-12-21):** add an `invoicorTests` target (Swift Testing), with the contract's example JSON as test data. Cover:

@@ -595,14 +595,7 @@ private struct WizardStepThree: View {
                         Text("%")
                             .font(.subheadline.weight(.medium)).foregroundStyle(Theme.Colors.textSecondary)
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 10)
-                    .background(Theme.Colors.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(customTaxFocused ? Theme.Colors.brand : Theme.Colors.stroke,
-                                    lineWidth: customTaxFocused ? 1.5 : 1)
-                    )
+                    .themeInput(focused: customTaxFocused)   // Theme.Input
                     .contentShape(Rectangle())
                     .simultaneousGesture(TapGesture().onEnded { customTaxFocused = true })
                 }
@@ -717,14 +710,7 @@ private struct WizardInput: View {
                     .submitLabel(submitLabel)
                     .onSubmit(onSubmit)
             }
-            .padding(.horizontal, 14).padding(.vertical, 13)
-            .background(Theme.Colors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(isFocused ? Theme.Colors.brand : Theme.Colors.stroke,
-                            lineWidth: isFocused ? 1.5 : 1)
-            )
+            .themeInput(focused: isFocused)   // Theme.Input
         }
     }
 }
