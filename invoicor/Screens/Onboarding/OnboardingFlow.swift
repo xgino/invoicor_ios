@@ -76,7 +76,7 @@ struct OnboardingFlow: View {
                     Button { goBack() } label: {
                         Image(systemName: "chevron.left")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.primary.opacity(0.75))  // U10: readable in dark mode
                             .frame(width: 36, height: 36)
                     }
                     .accessibilityLabel("Back")
@@ -97,13 +97,17 @@ struct OnboardingFlow: View {
                 }
             }
 
-            ProgressSegments(count: ob.pages.count, current: ob.pageIndex)
+            // U2: progress counts questions only; hidden on the welcome and result pages.
+            if let question = ob.currentQuestionIndex {
+                ProgressSegments(count: ob.questionCount, current: question)
 
-            Text("Step \(ob.pageIndex + 1) of \(ob.pages.count)")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .contentTransition(.numericText())
+                Text("Step \(question + 1) of \(ob.questionCount)")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.numericText())
+            }
         }
+        .animation(.snappy, value: ob.currentQuestionIndex)
         .padding(.horizontal, 24)
         .padding(.top, 8)
     }
@@ -134,6 +138,7 @@ struct OnboardingFlow: View {
                 isDisabled: { ob.isDisabled($0, on: page) },
                 hasSubOptions: { !page.isSubPage && !$0.subOptions.isEmpty },
                 showsContinue: showsContinue(on: page),
+                reservesBottomBar: page.step.kind == .multiChoice || !page.step.autoAdvance,
                 canContinue: ob.canContinue(page),
                 cta: page.step.cta ?? "Continue",
                 onSelect: { option in select(option, on: page) },
@@ -218,7 +223,7 @@ private struct ProgressSegments: View {
                 Capsule()
                     .fill(i <= current
                           ? AnyShapeStyle(brandGradient)
-                          : AnyShapeStyle(Color.primary.opacity(0.12)))
+                          : AnyShapeStyle(Color(.systemGray4)))  // U10: visible in dark mode too
                     .frame(height: 4)
             }
         }
@@ -337,12 +342,16 @@ private struct ChoicePageView: View {
     let isDisabled: (FlowOption) -> Bool
     let hasSubOptions: (FlowOption) -> Bool
     let showsContinue: Bool
+    /// Pages that can show a Continue bar keep room for it from the start (U4: no jump).
+    let reservesBottomBar: Bool
     let canContinue: Bool
     let cta: String
     let onSelect: (FlowOption) -> Void
     let onContinue: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let bottomBarHeight: CGFloat = 92
 
     /// How dense the options are drawn, decided by how much content there is.
     private enum Density { case cards, list, grid }
@@ -371,20 +380,31 @@ private struct ChoicePageView: View {
                     optionsView
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 20)
+                .padding(.top, 20)
+                .padding(.bottom, reservesBottomBar ? Self.bottomBarHeight + 20 : 20)
                 .frame(maxWidth: .infinity, minHeight: geo.size.height,
                        alignment: density == .cards ? .center : .top)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaInset(edge: .bottom) {
+        // Overlay (not a safe-area inset), so the content doesn't move when the bar appears.
+        .overlay(alignment: .bottom) {
             if showsContinue {
                 FlowCTA(title: cta, action: onContinue)
                     .disabled(!canContinue)
                     .opacity(canContinue ? 1 : 0.5)
                     .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
-                    .background(.ultraThinMaterial)
+                    .padding(.top, 28)
+                    .padding(.bottom, 12)
+                    // U5: soft fade into the page instead of a grey band.
+                    .background(
+                        LinearGradient(
+                            stops: [.init(color: Color(.systemBackground).opacity(0), location: 0),
+                                    .init(color: Color(.systemBackground), location: 0.4)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                        .ignoresSafeArea(edges: .bottom)
+                    )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

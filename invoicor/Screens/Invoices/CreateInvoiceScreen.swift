@@ -189,7 +189,16 @@ struct CreateInvoiceScreen: View {
                             .padding(.horizontal, horizontalPadding)
                             .padding(.bottom, 8)
                         }
-                        .background(Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(.all, edges: .bottom))
+                        .padding(.top, 20)
+                        // U5: soft fade into the page instead of a grey band.
+                        .background(
+                            LinearGradient(
+                                stops: [.init(color: Color(.systemBackground).opacity(0), location: 0),
+                                        .init(color: Color(.systemBackground), location: 0.35)],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                            .ignoresSafeArea(.all, edges: .bottom)
+                        )
                     }
                 }
             }
@@ -331,7 +340,7 @@ struct CreateInvoiceScreen: View {
                 items: languages, itemLabel: { $0.name },
                 isSelected: { $0.code == language }, onSelect: { language = $0.code }
             )
-            StyledFormField("Payment Terms", text: $paymentTerms, placeholder: "e.g. Net 30, Due on Receipt")
+            StyledFormField("Payment Terms", text: $paymentTerms, placeholder: "e.g. Net 30, Due on Receipt", maxLines: 2)
         }
     }
 
@@ -597,16 +606,8 @@ struct CreateInvoiceScreen: View {
                     isSaving = false;
                     showPreview = true
                 }
-                if !UserDefaults.standard.bool(forKey: "notifications_requested") {
-                    print("DEBUG NOTIF: requested = \(UserDefaults.standard.bool(forKey: "notifications_requested"))")
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                        UserDefaults.standard.set(true, forKey: "notifications_requested")
-                        NotificationManager.shared.requestPermission()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            NotificationManager.shared.schedulePostRegistration()
-                        }
-                    }
-                }
+                // U25/I31: the notification prompt now comes after the first successful share
+                // (InvoiceDetailScreen), not on top of the preview.
             } catch let error as APIError {
                 if case .limitReached = error {
                     await MainActor.run { isSaving = false; showPaywall = true }

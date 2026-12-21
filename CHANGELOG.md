@@ -46,6 +46,19 @@ When you ship:
   - #2 the dashboard reloads after the first invoice, and the "Create your first invoice" card only shows with 0 invoices
   - #3 wizard defaults from the region (NL: 21% VAT, 14 days; new 14-day option)
   - #4 "Other" is always offered last on the trade page
+- QA fix list tier 2 (#5–#17):
+  - no time promises in app texts
+  - close button on Login
+  - "Passwords don't match" only once the confirm field is complete
+  - progress counts questions only, hidden on the welcome/result pages, no jumping total
+  - Continue bar no longer moves the content; soft fade instead of a grey band (also on "Preview & Save")
+  - dark-mode contrast
+  - logo on the launch screen
+  - wizard headline wraps
+  - payment terms field allows 2 lines
+  - notification prompt after the first share
+  - client picker: no "No clients found" under the new-client form, NL phone placeholder
+  - no stat cards (red 0%) before anything is sent
 - _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
 
 ### Notes for App Review (only if needed)

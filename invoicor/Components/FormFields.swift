@@ -21,19 +21,23 @@ struct StyledFormField: View {
     var placeholder: String = ""
     var keyboard: UIKeyboardType = .default
     var autocap: TextInputAutocapitalization = .sentences
+    /// More than 1: the field grows to this many lines instead of cutting text off.
+    var maxLines: Int = 1
 
     init(
         _ label: String,
         text: Binding<String>,
         placeholder: String = "",
         keyboard: UIKeyboardType = .default,
-        autocap: TextInputAutocapitalization = .sentences
+        autocap: TextInputAutocapitalization = .sentences,
+        maxLines: Int = 1
     ) {
         self.label = label
         self._text = text
         self.placeholder = placeholder
         self.keyboard = keyboard
         self.autocap = autocap
+        self.maxLines = max(maxLines, 1)
     }
 
     var body: some View {
@@ -41,7 +45,8 @@ struct StyledFormField: View {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            TextField(placeholder, text: $text)
+            TextField(placeholder, text: $text, axis: maxLines > 1 ? .vertical : .horizontal)
+                .lineLimit(1...maxLines)
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(autocap)
                 .autocorrectionDisabled()

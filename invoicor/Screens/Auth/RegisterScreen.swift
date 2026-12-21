@@ -17,7 +17,8 @@ struct RegisterScreen: View {
         !email.isEmpty && password.count >= 8 && password == confirmPassword
     }
     private var passwordMismatch: Bool {
-        !confirmPassword.isEmpty && password != confirmPassword
+        // U12: only judge once the confirm field is as long as the password.
+        confirmPassword.count >= password.count && !confirmPassword.isEmpty && password != confirmPassword
     }
 
     var body: some View {
@@ -34,7 +35,7 @@ struct RegisterScreen: View {
                         .shadow(color: .black.opacity(0.08), radius: 6, y: 3)
 
                     Text("Create Account").font(.title2.weight(.bold))
-                    Text("Start invoicing in seconds")
+                    Text("Create your account to send your first invoice")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 .padding(.bottom, 32)

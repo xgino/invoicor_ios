@@ -254,6 +254,17 @@ struct InvoiceDetailScreen: View {
         vc.completionWithItemsHandler = { _, completed, _, _ in
             if completed {
                 if let inv = self.invoice, inv.status.lowercased() == "draft" { self.updateStatus("sent") }
+                // U25/I31: ask for notifications after the first successful share,
+                // once the share sheet is gone (not on top of the invoice preview).
+                if !UserDefaults.standard.bool(forKey: "notifications_requested") {
+                    UserDefaults.standard.set(true, forKey: "notifications_requested")
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1))
+                        NotificationManager.shared.requestPermission()
+                        try? await Task.sleep(for: .seconds(2))
+                        NotificationManager.shared.schedulePostRegistration()
+                    }
+                }
             }
         }
         var presenter = root

@@ -314,10 +314,11 @@ private struct WizardStepOne: View {
             .opacity(appeared ? 1 : 0)
             .scaleEffect(appeared ? 1 : 0.7)
 
-            Text("What's your business called?")
+            Text("Your business name")
                 .font(.system(size: 26, weight: .bold))
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)  // U17: wrap instead of cutting off
                 .padding(.horizontal, 32)
                 .padding(.bottom, 6)
                 .opacity(appeared ? 1 : 0)

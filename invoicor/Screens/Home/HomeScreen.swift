@@ -344,8 +344,11 @@ struct HomeScreen: View {
                 headerSection
                 if showsFirstInvoiceCard { firstInvoiceCard }
                 filterBar
-                statsRow
-                insightsRow
+                // U28: no stat cards (and no red "0%") until something has been sent.
+                if hasSentInvoice {
+                    statsRow
+                    insightsRow
+                }
                 revenueCard
                 if !topClients.isEmpty { topClientsSection }
                 alertsSection
@@ -367,6 +370,11 @@ struct HomeScreen: View {
     }
 
     // MARK: - First Invoice CTA
+
+    /// True once any invoice has left draft (sent, paid, overdue…).
+    private var hasSentInvoice: Bool {
+        invoices.contains { $0.status.lowercased() != "draft" }
+    }
 
     /// Only for a user with no invoices at all: the loaded list and the server count must agree (T2).
     private var showsFirstInvoiceCard: Bool {

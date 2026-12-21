@@ -60,7 +60,7 @@ struct ClientPickerSheet: View {
                 Divider().padding(.top, 8)
 
                 // Client list
-                if filteredClients.isEmpty {
+                if filteredClients.isEmpty && !showNewClient {  // U24: no "No clients found" under the new-client form
                     VStack(spacing: 8) {
                         Text("No clients found").font(.subheadline).foregroundStyle(.secondary)
                         if !searchText.isEmpty {
@@ -137,7 +137,7 @@ struct ClientPickerSheet: View {
             StyledFormField("Company Name", text: $newCompanyName, placeholder: "Company name")
             StyledFormField("Contact Name", text: $newContactName, placeholder: "Contact person")
             StyledFormField("Email", text: $newEmail, placeholder: "client@email.com", keyboard: .emailAddress, autocap: .never)
-            StyledFormField("Phone", text: $newPhone, placeholder: "+1 555 1234", keyboard: .phonePad)
+            StyledFormField("Phone", text: $newPhone, placeholder: Locale.current.region?.identifier == "NL" ? "06 12345678" : "Phone number", keyboard: .phonePad)
 
             if !errorMessage.isEmpty {
                 InlineBanner(message: errorMessage, style: .error)

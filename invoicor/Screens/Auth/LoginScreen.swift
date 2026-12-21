@@ -10,6 +10,7 @@ import AuthenticationServices
 import GoogleSignIn
 
 struct LoginScreen: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var email = ""
     @State private var password = ""
     @State private var isLoading = false
@@ -82,6 +83,18 @@ struct LoginScreen: View {
                     .font(.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center).tint(.secondary)
             }
             .padding(.horizontal, 24).padding(.bottom, 24)
+        }
+        .overlay(alignment: .topTrailing) {
+            // T7: a way out of the sheet, like on Register.
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Close")
+            .padding(.trailing, 8)
+            .padding(.top, 8)
         }
         .sheet(isPresented: $showRegister) { RegisterScreen() }
     }

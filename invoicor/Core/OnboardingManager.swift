@@ -368,6 +368,29 @@ final class OnboardingManager {
         return all.indices.contains(pageIndex) ? all[pageIndex] : nil
     }
 
+    /// Progress slots shown to the user (U2): one per question, plus a slot for the trade page
+    /// whenever a step has sub-options, reserved up front so the total never jumps.
+    /// Info pages (welcome, result) don't count. Events still use page index/count (contract §8).
+    private var questionSlots: [String] {
+        var slots: [String] = []
+        for step in steps where step.kind == .singleChoice || step.kind == .multiChoice {
+            slots.append(step.id)
+            if step.kind == .singleChoice, step.options.contains(where: { !$0.subOptions.isEmpty }) {
+                slots.append("\(step.id).sub")
+            }
+        }
+        return slots
+    }
+
+    var questionCount: Int { questionSlots.count }
+
+    /// 0-based question number of the current page; nil on info pages (no progress shown).
+    /// Choosing an option without trades skips its trade slot, so the bar jumps ahead instead.
+    var currentQuestionIndex: Int? {
+        guard let page = currentPage, page.step.kind != .info else { return nil }
+        return questionSlots.firstIndex(of: page.id)
+    }
+
     /// From the flow; built-in and unknown values mean after the first invoice.
     var paywallPosition: AppConfig.PaywallPosition {
         flow?.paywallPosition == "before_first_invoice" ? .beforeFirstInvoice : .afterFirstInvoice
@@ -1049,10 +1072,10 @@ private let builtInFlowJSON = #"""
     {
       "id": "personal_result", "type": "info", "required": true,
       "title": "Your {sub:business_category} invoice is ready",
-      "body": "We set up a template with example items for {sub_plural:business_category}. Make it yours in a minute.",
+      "body": "We set up a template with example items for {sub_plural:business_category}. Make it yours: change anything you like.",
       "cta": "Create my account", "template_preview": true,
       "fallback_title": "Your invoice template is ready",
-      "fallback_body": "We set up a template with example items. Make it yours in a minute."
+      "fallback_body": "We set up a template with example items. Make it yours: change anything you like."
     }
   ]
 }
