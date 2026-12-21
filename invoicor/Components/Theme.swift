@@ -117,6 +117,10 @@ enum AppTextStyle {
     case bodyStrong
     /// Supporting text under a title.
     case subtitle
+    /// Secondary row text and metadata (client email, invoice date).
+    case detail
+    /// Amounts and stats (rounded, even-width digits).
+    case number
     /// Small helper text, timestamps.
     case caption
     /// Small uppercase section labels ("PAYMENT TERMS").
@@ -132,6 +136,8 @@ enum AppTextStyle {
         case .body:       return .body
         case .bodyStrong: return .body.weight(.semibold)
         case .subtitle:   return .body
+        case .detail:     return .subheadline
+        case .number:     return .title2.weight(.bold).monospacedDigit()
         case .caption:    return .footnote
         case .label:      return .caption.weight(.semibold)
         case .button:     return .body.weight(.semibold)
@@ -140,7 +146,7 @@ enum AppTextStyle {
 
     var color: Color {
         switch self {
-        case .subtitle, .caption, .label: return Theme.Colors.textSecondary
+        case .subtitle, .detail, .caption, .label: return Theme.Colors.textSecondary
         default:                          return Theme.Colors.textPrimary
         }
     }
@@ -148,8 +154,10 @@ enum AppTextStyle {
 
 extension View {
     /// Applies a named text style: font, color and (for labels) letter spacing.
-    func appText(_ style: AppTextStyle) -> some View {
-        modifier(AppTextModifier(style: style))
+    /// Pass `color` for status or on-brand text (e.g. `Theme.Colors.danger`, `Theme.Colors.onBrand`);
+    /// don't add `.foregroundStyle` after `.appText`, it won't override the style's color.
+    func appText(_ style: AppTextStyle, color: Color? = nil) -> some View {
+        modifier(AppTextModifier(style: style, color: color ?? style.color))
     }
 
     /// The standard card: surface background with the medium-large corner radius.
@@ -166,18 +174,24 @@ extension View {
 
 private struct AppTextModifier: ViewModifier {
     let style: AppTextStyle
+    let color: Color
 
     func body(content: Content) -> some View {
         if style == .label {
             content
                 .font(style.font)
-                .foregroundStyle(style.color)
+                .foregroundStyle(color)
                 .textCase(.uppercase)
                 .tracking(0.6)
+        } else if style == .number {
+            content
+                .font(style.font)
+                .fontDesign(.rounded)
+                .foregroundStyle(color)
         } else {
             content
                 .font(style.font)
-                .foregroundStyle(style.color)
+                .foregroundStyle(color)
         }
     }
 }

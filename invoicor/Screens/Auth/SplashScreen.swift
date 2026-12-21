@@ -1,203 +1,139 @@
 // Screens/Auth/SplashScreen.swift
-// Polished, fast splash for Invoicor.
-// An invoice "writes itself" (lines draw in, then a checkmark), the wordmark
-// fades in, and the screen dismisses as soon as the app signals it's ready
-// (or after a short safety cap) — no fixed dead-time.
+// Animated splash with the Invoicor logo.
 //
-// Usage stays the same:  SplashScreen(onFinished: { ... })
-// Optional: pass `isReady` if you have a real "app loaded" signal (auth check,
-// initial fetch, etc). When it flips true, the splash leaves immediately after
-// the intro finishes. If you don't have one, leave it out and it uses the cap.
+// It starts exactly where LaunchScreen.storyboard ends (logo 100×100, centered,
+// plain background), so there is no jump or flash. Then:
+//   1. a soft brand glow blooms behind the logo
+//   2. the logo settles with a gentle spring, moves up and gets a light shine
+//   3. the wordmark and tagline fade up below it
+//   4. everything fades out and hands over to the app
+// With Reduce Motion on, it only fades.
+//
+// Usage: SplashScreen(onFinished: { ... })
+// Optional `isReady`: pass false while startup work runs; the splash leaves
+// once it flips to true (after the intro), or at the safety cap.
 
 import SwiftUI
 
 struct SplashScreen: View {
     let onFinished: () -> Void
 
-    /// Flip this to true when your app has finished its startup work.
-    /// Defaults to true so the splash leaves on its own if you don't wire it up.
+    /// Flip to true when startup work is done. Defaults to true (leave after the intro).
     var isReady: Bool = true
 
-    // Timing — deliberately short. Intro finishes ~1.0s; hard cap 1.6s.
-    private let introDuration: Double = 1.0
-    private let safetyCap: Double = 1.6
+    // Timing: short on purpose. Intro ~1.3 s, hard cap 2.2 s.
+    private let introDuration: Double = 1.3
+    private let safetyCap: Double = 2.2
 
-    // Animation state
-    @State private var logoScale: CGFloat = 0.7
-    @State private var logoOpacity: Double = 0
-    @State private var lineProgress: CGFloat = 0     // drives the "writing" lines
-    @State private var checkProgress: CGFloat = 0    // drives the checkmark stroke
-    @State private var textOpacity: Double = 0
-    @State private var gradientShift = false
-    @State private var didFinish = false             // guard against double-calling onFinished
+    /// Must match the logo size in LaunchScreen.storyboard.
+    private let logoSize: CGFloat = 100
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var glow = false
+    @State private var settled = false
+    @State private var shine = false
+    @State private var showWordmark = false
+    @State private var showTagline = false
+    @State private var leaving = false
+    @State private var didFinish = false
 
     var body: some View {
         ZStack {
-            // Calm animated gradient — brand blues, gently drifting.
-            LinearGradient(
-                colors: [
-                    Color(red: 0.09, green: 0.12, blue: 0.32),
-                    Color(red: 0.06, green: 0.16, blue: 0.42),
-                    Color(red: 0.10, green: 0.22, blue: 0.52),
-                ],
-                startPoint: gradientShift ? .topLeading : .bottomLeading,
-                endPoint: gradientShift ? .bottomTrailing : .topTrailing
-            )
-            .ignoresSafeArea()
-            .animation(.easeInOut(duration: 3).repeatForever(autoreverses: true), value: gradientShift)
+            Theme.Colors.background.ignoresSafeArea()
 
-            VStack(spacing: 22) {
-                // Invoice mark that draws itself, inside a rounded card with a soft glow.
-                ZStack {
-                    Circle()
-                        .fill(
-                            RadialGradient(
-                                colors: [.blue.opacity(0.35), .clear],
-                                center: .center,
-                                startRadius: 10,
-                                endRadius: 90
-                            )
-                        )
-                        .frame(width: 170, height: 170)
-                        .opacity(logoOpacity * 0.7)
+            // Soft brand glow behind the logo.
+            Circle()
+                .fill(RadialGradient(colors: [Theme.Colors.brand.opacity(0.22), .clear],
+                                     center: .center, startRadius: 0, endRadius: 180))
+                .frame(width: 360, height: 360)
+                .scaleEffect(glow ? 1 : 0.6)
+                .opacity(glow ? 1 : 0)
+                .offset(y: settled ? -36 : 0)
 
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [.blue, Color(red: 0.15, green: 0.4, blue: 0.9)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 96, height: 96)
-                        .shadow(color: .blue.opacity(0.45), radius: 22, y: 10)
-                        .overlay(
-                            InvoiceMark(lineProgress: lineProgress, checkProgress: checkProgress)
-                                .padding(22)
-                        )
-                }
-                .scaleEffect(logoScale)
-                .opacity(logoOpacity)
+            logo
+                .scaleEffect(leaving ? 1.06 : (settled ? 1 : 0.94))
+                .offset(y: settled ? -36 : 0)
 
-                VStack(spacing: 6) {
-                    Text("Invoicor")
-                        .font(.system(size: 32, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                    Text("Professional invoicing made simple")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.65))
-                }
-                .opacity(textOpacity)
+            // Wordmark sits below the logo's final position.
+            VStack(spacing: Theme.Spacing.xs) {
+                Text("Invoicor")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.Colors.textPrimary)
+                    .opacity(showWordmark ? 1 : 0)
+                    .offset(y: showWordmark ? 0 : 10)
+
+                Text("Professional invoicing made simple")
+                    .appText(.subtitle)
+                    .opacity(showTagline ? 1 : 0)
+                    .offset(y: showTagline ? 0 : 8)
             }
+            .offset(y: logoSize / 2 + 44)
         }
-        .onAppear { runIntro() }
-        // If a real readiness signal arrives after the intro, leave promptly.
+        .opacity(leaving ? 0 : 1)
+        .task { await runIntro() }
         .onChange(of: isReady) { _, ready in
-            if ready { finishWhenReady() }
+            if ready { Task { await finishAfterIntro() } }
         }
+    }
+
+    private var logo: some View {
+        Image("AppLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: logoSize, height: logoSize)
+            .overlay {
+                // Light sweep across the logo, clipped to it.
+                LinearGradient(colors: [.clear, .white.opacity(0.45), .clear],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: logoSize * 0.6)
+                    .rotationEffect(.degrees(20))
+                    .offset(x: shine ? logoSize * 1.2 : -logoSize * 1.2)
+                    .blendMode(.plusLighter)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: logoSize * 0.225, style: .continuous))
+            .themeShadow(settled ? .raised : .none)
     }
 
     // MARK: - Sequencing
 
-    private func runIntro() {
-        gradientShift = true
-
-        // Card scales/fades in.
-        withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) {
-            logoScale = 1.0
-            logoOpacity = 1.0
-        }
-        // Invoice lines "write" in.
-        withAnimation(.easeInOut(duration: 0.55).delay(0.18)) {
-            lineProgress = 1.0
-        }
-        // Checkmark strokes on after the lines.
-        withAnimation(.easeOut(duration: 0.35).delay(0.7)) {
-            checkProgress = 1.0
-        }
-        // Wordmark fades up.
-        withAnimation(.easeOut(duration: 0.45).delay(0.5)) {
-            textOpacity = 1.0
+    private func runIntro() async {
+        if reduceMotion {
+            settled = true   // no movement: just fade the text in
+            withAnimation(.easeOut(duration: 0.4)) {
+                glow = true
+                showWordmark = true
+                showTagline = true
+            }
+        } else {
+            withAnimation(.easeOut(duration: 0.9)) { glow = true }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.72).delay(0.1)) { settled = true }
+            withAnimation(.easeInOut(duration: 0.75).delay(0.35)) { shine = true }
+            withAnimation(.easeOut(duration: 0.45).delay(0.4)) { showWordmark = true }
+            withAnimation(.easeOut(duration: 0.45).delay(0.55)) { showTagline = true }
         }
 
-        // After the intro, either leave now (if ready) or wait for the cap.
-        DispatchQueue.main.asyncAfter(deadline: .now() + introDuration) {
-            if isReady { finish() }
-        }
-        // Safety cap so we never hang if `isReady` is never set.
-        DispatchQueue.main.asyncAfter(deadline: .now() + safetyCap) {
-            finish()
-        }
+        try? await Task.sleep(for: .seconds(introDuration))
+        if isReady { finish(); return }
+
+        // Not ready yet: wait for isReady (onChange) or the safety cap.
+        try? await Task.sleep(for: .seconds(safetyCap - introDuration))
+        finish()
     }
 
-    private func finishWhenReady() {
-        // Only leave once the intro has had time to play.
-        DispatchQueue.main.asyncAfter(deadline: .now() + introDuration) {
-            finish()
-        }
+    private func finishAfterIntro() async {
+        try? await Task.sleep(for: .seconds(introDuration))
+        finish()
     }
 
     private func finish() {
         guard !didFinish else { return }
         didFinish = true
-        // Gentle fade-out hand-off feels smoother than a hard cut.
-        withAnimation(.easeIn(duration: 0.25)) {
-            logoOpacity = 0
-            textOpacity = 0
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+        withAnimation(.easeIn(duration: 0.3)) { leaving = true }
+        Task {
+            try? await Task.sleep(for: .seconds(0.3))
             onFinished()
         }
-    }
-}
-
-// MARK: - Invoice mark (self-drawing document + checkmark)
-
-private struct InvoiceMark: View {
-    var lineProgress: CGFloat
-    var checkProgress: CGFloat
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = geo.size.height
-
-            ZStack(alignment: .topLeading) {
-                // Document text lines, drawn left-to-right via trim.
-                VStack(alignment: .leading, spacing: h * 0.13) {
-                    invoiceLine(width: w * 0.85)
-                    invoiceLine(width: w * 0.65)
-                    invoiceLine(width: w * 0.75)
-                    invoiceLine(width: w * 0.45)
-                }
-                .frame(width: w, height: h, alignment: .top)
-
-                // Checkmark, bottom-right, strokes on last.
-                CheckShape()
-                    .trim(from: 0, to: checkProgress)
-                    .stroke(Color.white, style: StrokeStyle(lineWidth: max(2, w * 0.09), lineCap: .round, lineJoin: .round))
-                    .frame(width: w * 0.4, height: w * 0.4)
-                    .position(x: w * 0.78, y: h * 0.8)
-            }
-        }
-    }
-
-    private func invoiceLine(width: CGFloat) -> some View {
-        Capsule()
-            .fill(Color.white.opacity(0.9))
-            .frame(width: width, height: 4)
-            .scaleEffect(x: lineProgress, y: 1, anchor: .leading)
-            .opacity(Double(lineProgress))
-    }
-}
-
-private struct CheckShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX + rect.width * 0.1, y: rect.midY))
-        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.4, y: rect.maxY - rect.height * 0.15))
-        p.addLine(to: CGPoint(x: rect.maxX - rect.width * 0.05, y: rect.minY + rect.height * 0.15))
-        return p
     }
 }
 
