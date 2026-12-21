@@ -1072,10 +1072,10 @@ private let builtInFlowJSON = #"""
     {
       "id": "personal_result", "type": "info", "required": true,
       "title": "Your {sub:business_category} invoice is ready",
-      "body": "We set up a template with example items for {sub_plural:business_category}. Make it yours: change anything you like.",
+      "body": "We picked a template for {sub_plural:business_category}. Add your client and your items, and send it.",
       "cta": "Create my account", "template_preview": true,
       "fallback_title": "Your invoice template is ready",
-      "fallback_body": "We set up a template with example items. Make it yours: change anything you like."
+      "fallback_body": "We picked a template for you. Add your client and your items, and send it."
     }
   ]
 }

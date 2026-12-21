@@ -166,36 +166,32 @@ struct BusinessWizard: View {
 
         // Map payment terms to due days and display text
         let dueDays: Int
-        let termsText: String
         switch paymentTerms {
-        case "Net 15":
-            dueDays = 15
-            termsText = "Payment due within 15 days of invoice date"
-        case "Net 30":
-            dueDays = 30
-            termsText = "Payment due within 30 days of invoice date"
-        case "Net 60":
-            dueDays = 60
-            termsText = "Payment due within 60 days of invoice date"
-        case "Due on Receipt":
-            dueDays = 0
-            termsText = "Payment due upon receipt of this invoice"
-        case "14 Days":
-            dueDays = 14
-            termsText = "Please remit payment within 14 days"
-        default:
-            dueDays = 30
-            termsText = "Payment due within 30 days of invoice date"
+        case "Net 15":         dueDays = 15
+        case "Net 30":         dueDays = 30
+        case "Net 60":         dueDays = 60
+        case "Due on Receipt": dueDays = 0
+        case "14 Days":        dueDays = 14
+        default:               dueDays = 30
         }
+        // Printed on every invoice, so write it in the invoice language (a Dutch invoice
+        // showed "Please remit payment within 14 days").
+        let invoiceLanguage = RegionDefaults.invoiceLanguage
+        let termsText = RegionDefaults.paymentTermsText(days: dueDays, language: invoiceLanguage)
 
         var body: [String: Any] = [
             "company_name": name,
             "default_currency": currency,
-            "default_language": RegionDefaults.invoiceLanguage,   // #20: was never sent, so always "en"
+            "default_language": invoiceLanguage,   // #20: was never sent, so always "en"
             "default_tax_rate": Money.apiString(taxRate),   // custom rate may be typed as "21,5"
             "default_payment_terms": termsText,
             "default_due_days": dueDays,
         ]
+        // The template the onboarding showed ("Your plumber invoice is ready") becomes the
+        // business's default, so the first invoice really uses it.
+        if let template = OnboardingManager.shared.chosenTemplateId, !template.isEmpty {
+            body["default_template"] = template
+        }
         if !addressLine1.isEmpty { body["address_line_1"] = addressLine1 }
         if !city.isEmpty { body["city"] = city }
         if !postalCode.isEmpty { body["postal_code"] = postalCode }
@@ -263,6 +259,22 @@ enum RegionDefaults {
 
     /// Payment terms key used by the wizard: 14 days in NL/BE, otherwise 30.
     static var paymentTerms: String { ["NL", "BE"].contains(region) ? "14 Days" : "Net 30" }
+
+    /// Default payment terms line, in the invoice language. Unlisted languages use English.
+    static func paymentTermsText(days: Int, language: String) -> String {
+        switch language {
+        case "nl": return days == 0 ? "Betaling bij ontvangst van deze factuur"
+                                    : "Graag betalen binnen \(days) dagen na factuurdatum"
+        case "de": return days == 0 ? "Zahlbar sofort nach Erhalt der Rechnung"
+                                    : "Zahlbar innerhalb von \(days) Tagen nach Rechnungsdatum"
+        case "fr": return days == 0 ? "Paiement à réception de la facture"
+                                    : "Paiement sous \(days) jours à compter de la date de facture"
+        case "es": return days == 0 ? "Pago a la recepción de esta factura"
+                                    : "Pago en un plazo de \(days) días desde la fecha de factura"
+        default:   return days == 0 ? "Payment due upon receipt of this invoice"
+                                    : "Payment due within \(days) days of invoice date"
+        }
+    }
 
     /// Invoice languages the API can render (utils/translations.py in invoicor_api).
     private static let supportedLanguages: Set<String> = ["en", "nl", "de", "fr", "es", "pt", "it", "pl", "sv", "da", "nb"]

@@ -92,6 +92,10 @@ When you ship:
     - **Sent** to the API always as "45.50". Before, a comma tax rate was sent raw.
     - **Dates** in invoice rows on client detail follow the region ("21 dec 2026").
   - **Invoice language from the region (#20, U21/I33):** the wizard now sends `default_language`. It was never sent, so every new profile got "en". NL → nl, DE/AT → de, FR → fr, and so on. BE and CH use the phone language (nl/fr/de/it). Other regions use the phone language if the API supports it, else en.
+  - **Final test fixes:**
+    - The wizard writes the default payment terms in the invoice language. A Dutch invoice printed "Please remit payment within 14 days". nl, de, fr and es are covered; others use English.
+    - The template the onboarding showed is saved as the business's `default_template`.
+    - The built-in result page no longer promises example items ("We picked a template for plumbers. Add your client and your items, and send it."). **Gin:** update the same text in Django admin before activating the server onboarding.
   - **Grey bands (#10):** `SubPageLayout` uses a page-colored bottom bar with a fade, and has no empty bar on screens without a button.
   - **Smaller fixes:**
     - #5: no "30 seconds" in notifications.
