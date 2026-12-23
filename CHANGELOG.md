@@ -25,32 +25,71 @@ Includes the unreleased 1.6.7 work (I24).
 
 ### What's New (App Store text)
 **EN**
-> **What's new**
-> • A new, quicker start: tell us what kind of work you do and the app sets itself up for you.
-> • After setting up your business you go straight to your first invoice.
-> • Amounts look the way you write them ("€ 45,50" in the Netherlands), and you can type prices with a comma.
-> • Invoices in your own language by default: Dutch for the Netherlands, German for Germany, and more.
-> • A fresh, calmer design with a new start screen.
-> • Smoother typing: the keyboard only shows when you need it, closes when you tap outside or scroll, and you're asked before unsaved changes are lost.
-> • Clear limits: when you've used your invoices, the app says so before you fill in a new one, and when your limit resets.
-> • Upgrading from Starter to Pro now takes effect straight away, and the app waits until your new plan is active.
-> • Manage your subscription (switch to yearly, cancel) from Settings.
-> • Lots of small fixes and improvements.
+> Invoicing just got smoother.
+> • New start: tell us what work you do and go straight to your first invoice.
+> • A fresh, calmer design.
+> • Amounts look the way you write them, and you can type prices with a comma.
+> • New businesses start with invoices in their own language.
+> • Go Pro and finish the invoice you're working on right away.
+> • See when your monthly invoices reset, and manage your plan in Settings.
+> Thanks for your feedback. Keep it coming!
 
 **NL**
-> **Nieuw**
-> • Een nieuwe, snellere start: vertel wat voor werk je doet en de app stelt zich voor je in.
-> • Na het instellen van je bedrijf ga je direct naar je eerste factuur.
-> • Bedragen zoals jij ze schrijft ("€ 45,50"), en je kunt prijzen met een komma invoeren.
-> • Facturen standaard in je eigen taal: Nederlands voor Nederland, Duits voor Duitsland en meer.
-> • Een frisser, rustiger ontwerp met een nieuw startscherm.
-> • Prettiger typen: het toetsenbord verschijnt alleen als je het nodig hebt, sluit als je ernaast tikt of scrolt, en je krijgt een vraag voordat niet-opgeslagen wijzigingen verdwijnen.
-> • Duidelijke limieten: als je facturen op zijn, zie je dat voordat je een nieuwe invult, en wanneer je limiet weer start.
-> • Overstappen van Starter naar Pro gaat nu direct in, en de app wacht tot je nieuwe abonnement actief is.
-> • Beheer je abonnement (jaarlijks, opzeggen) vanuit Instellingen.
-> • Veel kleine verbeteringen.
+> Factureren gaat nu nog soepeler.
+> • Nieuwe start: vertel wat voor werk je doet en ga direct naar je eerste factuur.
+> • Een fris, rustiger ontwerp.
+> • Bedragen zien eruit zoals jij ze schrijft, en je kunt prijzen met een komma invoeren.
+> • Nieuwe bedrijven beginnen met facturen in hun eigen taal.
+> • Stap over op Pro en maak de factuur waar je mee bezig bent meteen af.
+> • Zie wanneer je maandelijkse facturen weer op nul gaan, en beheer je abonnement in Instellingen.
+> Bedankt voor je feedback. Blijf het sturen!
+
+**DA**
+> Fakturering er blevet nemmere.
+> • Ny start: fortæl os, hvilket arbejde du laver, og gå direkte til din første faktura.
+> • Et friskt og roligere design.
+> • Beløb vises, som du skriver dem, og du kan skrive priser med komma.
+> • Nye virksomheder starter med fakturaer på deres eget sprog.
+> • Opgrader til Pro, og gør den faktura, du arbejder på, færdig med det samme.
+> • Se, hvornår dine månedlige fakturaer nulstilles, og administrer dit abonnement under Indstillinger.
+> Tak for din feedback. Bliv endelig ved med at sende den!
+
+**DE**
+> Rechnungen schreiben ist jetzt noch einfacher.
+> • Neuer Start: Sag uns, welche Arbeit du machst, und leg direkt mit deiner ersten Rechnung los.
+> • Ein frisches, ruhigeres Design.
+> • Beträge sehen so aus, wie du sie schreibst, und du kannst Preise mit Komma eingeben.
+> • Neue Unternehmen starten mit Rechnungen in ihrer eigenen Sprache.
+> • Wechsle zu Pro und schließ die Rechnung, an der du gerade arbeitest, sofort ab.
+> • Sieh, wann deine monatlichen Rechnungen zurückgesetzt werden, und verwalte dein Abo in den Einstellungen.
+> Danke für dein Feedback. Schreib uns gern weiter!
+
+**NB**
+> Fakturering har blitt enklere.
+> • Ny start: fortell oss hva slags arbeid du gjør, og gå rett til din første faktura.
+> • Et friskt og roligere design.
+> • Beløp vises slik du skriver dem, og du kan skrive priser med komma.
+> • Nye bedrifter starter med fakturaer på sitt eget språk.
+> • Oppgrader til Pro og fullfør straks fakturaen du jobber med.
+> • Se når de månedlige fakturaene dine nullstilles, og administrer abonnementet ditt i Innstillinger.
+> Takk for tilbakemeldingen. Fortsett å sende den!
+
+**SV**
+> Fakturering har blivit smidigare.
+> • Ny start: berätta vilket arbete du gör och gå direkt till din första faktura.
+> • En fräsch, lugnare design.
+> • Belopp visas som du skriver dem, och du kan skriva priser med komma.
+> • Nya företag börjar med fakturor på sitt eget språk.
+> • Uppgradera till Pro och gör klart fakturan du arbetar med direkt.
+> • Se när dina månatliga fakturor nollställs och hantera ditt abonnemang i Inställningar.
+> Tack för din feedback. Fortsätt gärna att skicka den!
 
 ### Changes (internal)
+- **Release check fixes (2026-12-23):**
+  - **Login no longer opens the setup wizard for existing customers.** `login()`, `loginWithApple()` and `loginWithGoogle()` now await `verifyBusinessProfile()` before `.authenticated` (shared `finishSignIn`). If that request fails, there or in `checkSession()`, the app shows "Connection Issue" instead of the wizard (`verifyBusinessProfile` now throws). `hasBusinessProfile` is reset on logout. The wizard never saves over a profile that already has a company name. Before, an existing customer who logged in again had name, currency, language, tax rate, terms and template overwritten (also in 1.6.6).
+  - **"Activating your plan…" really shows.** `DirectPaywallView` sets `.onRequestedDismissal` and only closes when nothing is activating (RevenueCat 5.90.2 closed the paywall itself after a purchase). A purchase waits for the plan bought (`tierId`), a restore for the highest active plan. Hard stop after 15 s, also when a request hangs → "Your purchase went through".
+  - **iPad share sheet:** `presentShareSheet()` gives the `UIActivityViewController` a popover anchor (crashed on iPad, N6, also in 1.6.6).
+  - **Trial offer after the first invoice** closes itself when the offering can't load (was a spinner with no way out).
 - **Invoice limit case (2026-12-22), I37–I40** (API handoff `invoicor_api/docs/IOS_HANDOFF.md`):
   - `APIError.limitReached(message, usage:)`: only a refusal with `usage` is the invoice limit; item/template refusals stay a plain message.
   - `UsageInfo` limit logic in `Models.swift` (`isAtLimit`, `isOverLimit`, `statusLine`, `limitTitle`, `limitMessage`, reset on the 1st in Europe/Amsterdam; Free never resets). Numbers only from `usage`.

@@ -269,6 +269,12 @@ struct InvoiceDetailScreen: View {
         }
         var presenter = root
         while let p = presenter.presentedViewController { presenter = p }
+        // iPad shows the share sheet as a popover and crashes without an anchor (N6).
+        if let popover = vc.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
+            popover.permittedArrowDirections = []
+        }
         presenter.present(vc, animated: true)
     }
 

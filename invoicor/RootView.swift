@@ -235,6 +235,11 @@ private struct OnboardingPaywallFlow: View {
             ProgressView().task {
                 let offerings = try? await Purchases.shared.offerings()
                 offering = offerings?.offering(identifier: "onboarding_trail") ?? offerings?.current
+                // No offering (offline, store error): don't leave a spinner with no way out.
+                if offering == nil {
+                    if afterFirstInvoice { onFinish() }
+                    else { withAnimation { paywallDismissed = true } }
+                }
             }
         }
     }

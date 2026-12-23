@@ -202,7 +202,10 @@ struct BusinessWizard: View {
             let profiles = try await APIClient.shared.request(
                 [BusinessProfile].self, method: "GET", path: "/accounts/business-profiles/"
             )
-            if let existing = profiles.first {
+            if profiles.contains(where: { !$0.companyName.trimmingCharacters(in: .whitespaces).isEmpty }) {
+                // Never save over a business that's already set up (name, currency, tax, terms,
+                // template). If we got here anyway, just open the app with what's there.
+            } else if let existing = profiles.first {
                 _ = try await APIClient.shared.request(
                     BusinessProfile.self, method: "PUT",
                     path: "/accounts/business-profiles/\(existing.publicId)/", body: body

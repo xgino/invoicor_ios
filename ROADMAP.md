@@ -77,7 +77,7 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 - [x] 1. `OnboardingManager`: models + loader + built-in fallback config _(2026-12-21; decode against the local API still to check in step 6)_
 - [x] 2. `OnboardingFlow`: container + info page + choice page (adaptive density, auto-advance, segmented progress, swipe back/forward)
 - [x] 3. Tokens, shuffle, sub-option page, Back that swaps the trade page; "x of y" counts the pages this user sees
-- [ ] 4. After sign-in: `/link/` → skip the wizard if a profile exists; prefill the first invoice; `paywall_position`
+- [ ] 4. After sign-in: `/link/` → skip the wizard if a profile exists; prefill the first invoice; `paywall_position` _(skip-the-wizard done via `verifyBusinessProfile` on every login, 2026-12-23; prefill dropped by Gin; `/link/` and `paywall_position` from the flow not used)_
 - [x] 5. Event queue (drops batches while `/events/` returns 404) _(2026-12-21)_
   - Every page view, answer, skip, back, start/finish and unsupported step is queued, saved, and sent in batches of up to 100; retried with backoff; flushed on background
   - Onboarding paywall: `paywall_viewed`, `paywall_close_visible`, `paywall_closed`, `trial_started`, `purchase_failed`, `restore_tapped` (covers I25 on this branch)
@@ -120,7 +120,16 @@ A Starter user at 10/10 got "You've outgrown Free" and didn't know why he was bl
 - [x] I40 "Limit reached · resets on 1 <month>" / "All 3 free invoices used" on Home and in Settings
 - [x] I37 `Products.storekit` in the App Store Connect order (1 pro_yearly … 4 starter_monthly)
 - [ ] 1.7.1: warning before the limit (≤ 2 left), "Pro starts on <date>" from StoreKit `renewalInfo.autoRenewPreference`, refresh `/me` when the app returns to the foreground
-- [ ] 1.7.1: email login doesn't call `verifyBusinessProfile()`, so after a fresh install an existing user is sent to the business wizard again (also in 1.6.6)
+- [x] ~~1.7.1~~ moved into 1.7.0: all three logins await `verifyBusinessProfile()`; a failed request shows "Connection Issue", never the wizard; the wizard never saves over a set-up profile (release check 2026-12-23)
+
+### Release check (2026-12-23, in 1.7.0)
+- [x] Login/Apple/Google: business profile loaded before the app opens; reset on logout; wizard can't overwrite a profile
+- [x] Paywall: `.onRequestedDismissal`, wait for the plan bought, hard 15 s stop (also when a request hangs)
+- [x] iPad: share sheet popover anchor (N6)
+- [x] Trial offer after the first invoice closes when the offering can't load
+- [ ] Simulator rerun of the update test (1.6.6 → 1.7.0), log out/in, new customer, main screens light/dark, limits, onboarding active/404/slow — on iPhone, iPad and the oldest iOS available (blocked by tooling on 2026-12-23)
+- [ ] iOS 17.6 runtime: not installed (oldest here is 26.3), so the minimum version is untested
+- [ ] Amount input: "1.250" (NL/DE/DK) and "1,250" (US/GB) are read as 1.25 (1000× too small) when pasted or typed on a hardware keyboard; the on-screen decimal pad can't produce it. Same in 1.6.6.
 
 ---
 

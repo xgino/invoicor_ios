@@ -89,6 +89,11 @@ struct DirectPaywallView: View {
                     .onRestoreCompleted { customerInfo in
                         activate(customerInfo, isRestore: true)
                     }
+                    // Without this, RevenueCat closes the paywall itself right after a purchase and
+                    // "Activating your plan…" never shows. Close only when nothing is activating.
+                    .onRequestedDismissal {
+                        if activation == nil { onDismiss() }
+                    }
             } else {
                 planNotAvailableView
             }
@@ -105,7 +110,8 @@ struct DirectPaywallView: View {
     private func activate(_ customerInfo: CustomerInfo, isRestore: Bool) {
         withAnimation { activation = .activating }
         Task {
-            let result = await auth.activatePurchase(customerInfo)
+            // A purchase waits for the plan bought here; a restore for whatever is active.
+            let result = await auth.activatePurchase(customerInfo, tier: isRestore ? nil : tierId)
             if !isRestore {
                 Task.detached(priority: .utility) { _ = await GoMarketMe.shared.syncAllTransactions() }
             }

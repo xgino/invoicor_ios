@@ -88,8 +88,10 @@ final class AuthManager {
                 MeResponse.self, method: "GET", path: "/accounts/me/"
             )
             meResponse = me
-            await verifyBusinessProfile()
-            
+            // Must succeed before the app opens: a failed request used to look like "no profile"
+            // and sent an existing customer to the wizard. Errors go to the catch below.
+            try await verifyBusinessProfile()
+
             state = .authenticated
             linkRevenueCat(userId: me.user.publicId)
             
@@ -134,10 +136,7 @@ final class AuthManager {
         let me = try await APIClient.shared.request(
             MeResponse.self, method: "GET", path: "/accounts/me/"
         )
-        meResponse = me
-        state = .authenticated
-        Task { await OnboardingManager.shared.linkToUser() }
-        linkRevenueCat(userId: me.user.publicId)
+        await finishSignIn(me)
     }
 
     // MARK: - Register
@@ -180,10 +179,7 @@ final class AuthManager {
         let me = try await APIClient.shared.request(
             MeResponse.self, method: "GET", path: "/accounts/me/"
         )
-        meResponse = me
-        state = .authenticated
-        Task { await OnboardingManager.shared.linkToUser() }
-        linkRevenueCat(userId: me.user.publicId)
+        await finishSignIn(me)
     }
 
     // MARK: - Google Sign In (placeholder)
@@ -207,35 +203,41 @@ final class AuthManager {
         let me = try await APIClient.shared.request(
             MeResponse.self, method: "GET", path: "/accounts/me/"
         )
-        meResponse = me
-        state = .authenticated
-        Task { await OnboardingManager.shared.linkToUser() }
-        linkRevenueCat(userId: me.user.publicId)
+        await finishSignIn(me)
     }
     
     // MARK Business Wizzard
-    func verifyBusinessProfile() async {
-        do {
-            // We assume BusinessProfile struct exists based on your wizard code
-            let profiles = try await APIClient.shared.request(
-                [BusinessProfile].self,
-                method: "GET",
-                path: "/accounts/business-profiles/"
-            )
-            
-            await MainActor.run {
-                if let profile = profiles.first,
-                   !profile.companyName.trimmingCharacters(in: .whitespaces).isEmpty {
-                    self.hasBusinessProfile = true
-                } else {
-                    self.hasBusinessProfile = false
-                }
-            }
-        } catch {
-            await MainActor.run {
-                self.hasBusinessProfile = false
-            }
+    /// Whether the user already has a business (a profile with a company name).
+    /// Throws when the request fails: "unknown" must never be treated as "no profile",
+    /// or an existing customer gets the setup wizard.
+    func verifyBusinessProfile() async throws {
+        let profiles = try await APIClient.shared.request(
+            [BusinessProfile].self,
+            method: "GET",
+            path: "/accounts/business-profiles/"
+        )
+        hasBusinessProfile = profiles.contains {
+            !$0.companyName.trimmingCharacters(in: .whitespaces).isEmpty
         }
+    }
+
+    /// Shared end of email, Apple and Google sign-in: load the business profile first, then open
+    /// the app. If that request fails: the "Connection Issue" screen (Try Again runs
+    /// checkSession), never the wizard.
+    private func finishSignIn(_ me: MeResponse) async {
+        meResponse = me
+        do {
+            try await verifyBusinessProfile()
+        } catch APIError.unauthorized {
+            performLogout()
+            return
+        } catch {
+            state = .error((error as? APIError)?.errorDescription ?? error.localizedDescription)
+            return
+        }
+        state = .authenticated
+        Task { await OnboardingManager.shared.linkToUser() }
+        linkRevenueCat(userId: me.user.publicId)
     }
 
     // MARK: - Sync Subscription from RevenueCat
@@ -312,23 +314,44 @@ final class AuthManager {
         case pending         // paid, but the API doesn't show it yet
     }
 
-    /// Sync the purchase to the API and wait until /accounts/me/ shows it (max `timeout`), so a
-    /// quick Preview right after paying isn't refused again. `customerInfo` is the one from the
-    /// purchase/restore callback: its highest active plan is the plan we wait for.
-    func activatePurchase(_ customerInfo: CustomerInfo, timeout: Duration = .seconds(15)) async -> ActivationResult {
-        guard let target = Self.highestPlan(in: customerInfo.activeSubscriptions) else {
-            await refreshMe()
+    /// Sync the purchase to the API and wait until /accounts/me/ shows it, so a quick Preview
+    /// right after paying isn't refused again.
+    /// - `tier`: the plan that was bought (the paywall's tier). Without it (restore, onboarding
+    ///   offer) we wait for the highest active plan in the callback's `customerInfo`.
+    /// - Stops after `timeout` even when a request hangs, and then returns `.pending`.
+    func activatePurchase(_ customerInfo: CustomerInfo, tier: String? = nil,
+                          timeout: Duration = .seconds(15)) async -> ActivationResult {
+        let target: String
+        if let tier, Self.productTiers.values.contains(tier) {
+            target = tier
+        } else if let highest = Self.highestPlan(in: customerInfo.activeSubscriptions) {
+            target = highest.tier
+        } else {
+            Task { await refreshMe() }
             return .nothingActive
         }
-        let clock = ContinuousClock()
-        let deadline = clock.now + timeout
-        while true {
+        // Race the polling against a timer. A continuation (not a task group) so a hanging
+        // request can't keep us waiting: whoever finishes first answers, the other is ignored.
+        return await withCheckedContinuation { continuation in
+            let once = OnceResult(continuation)
+            let poll = Task { once.resume(await self.pollUntilPlan(target)) }
+            Task {
+                try? await Task.sleep(for: timeout)
+                poll.cancel()
+                once.resume(.pending)
+            }
+        }
+    }
+
+    /// Sync + /me every 2 s until /me shows `tier` (or higher).
+    private func pollUntilPlan(_ tier: String) async -> ActivationResult {
+        while !Task.isCancelled {
             await syncSubscriptionFromRevenueCat()
             await refreshMe()
-            if Self.tierLevel(currentUser?.tier) >= Self.tierLevel(target.tier) { return .active }
-            if clock.now + .seconds(2) > deadline { return .pending }
+            if Self.tierLevel(currentUser?.tier) >= Self.tierLevel(tier) { return .active }
             try? await Task.sleep(for: .seconds(2))
         }
+        return .pending
     }
 
     // MARK: - Refresh User Data
@@ -374,6 +397,7 @@ final class AuthManager {
         PostHogSDK.shared.reset()
         TokenStorage.clear()
         meResponse = nil
+        hasBusinessProfile = false
         pendingFirstInvoice = false
         state = .unauthenticated
     }
@@ -411,5 +435,18 @@ final class AuthManager {
                 #endif
             }
         }
+    }
+}
+
+/// Hands a result to a continuation exactly once (the first caller wins).
+@MainActor
+private final class OnceResult {
+    private var continuation: CheckedContinuation<AuthManager.ActivationResult, Never>?
+    init(_ continuation: CheckedContinuation<AuthManager.ActivationResult, Never>) {
+        self.continuation = continuation
+    }
+    func resume(_ result: AuthManager.ActivationResult) {
+        continuation?.resume(returning: result)
+        continuation = nil
     }
 }
