@@ -15,28 +15,55 @@ When you ship:
 
 ---
 
-## [Unreleased] — planned as 1.6.7
+## [Unreleased]
+- Nothing yet.
+
+---
+
+## [1.7.0] — 2026-12-21 (build 18, git tag `v1.7.0`)
+Includes the unreleased 1.6.7 work (I24).
 
 ### What's New (App Store text)
 **EN**
-> Getting started is faster: after setting up your business you go straight to your first invoice.
+> **What's new**
+> • A new, quicker start: tell us what kind of work you do and the app sets itself up for you.
+> • After setting up your business you go straight to your first invoice.
+> • Amounts look the way you write them ("€ 45,50" in the Netherlands), and you can type prices with a comma.
+> • Invoices in your own language by default: Dutch for the Netherlands, German for Germany, and more.
+> • A fresh, calmer design with a new start screen.
+> • Smoother typing: the keyboard only shows when you need it, closes when you tap outside or scroll, and you're asked before unsaved changes are lost.
+> • Clear limits: when you've used your invoices, the app says so before you fill in a new one, and when your limit resets.
+> • Upgrading from Starter to Pro now takes effect straight away, and the app waits until your new plan is active.
+> • Manage your subscription (switch to yearly, cancel) from Settings.
+> • Lots of small fixes and improvements.
 
 **NL**
-> Sneller van start: na het instellen van je bedrijf ga je direct naar je eerste factuur.
+> **Nieuw**
+> • Een nieuwe, snellere start: vertel wat voor werk je doet en de app stelt zich voor je in.
+> • Na het instellen van je bedrijf ga je direct naar je eerste factuur.
+> • Bedragen zoals jij ze schrijft ("€ 45,50"), en je kunt prijzen met een komma invoeren.
+> • Facturen standaard in je eigen taal: Nederlands voor Nederland, Duits voor Duitsland en meer.
+> • Een frisser, rustiger ontwerp met een nieuw startscherm.
+> • Prettiger typen: het toetsenbord verschijnt alleen als je het nodig hebt, sluit als je ernaast tikt of scrolt, en je krijgt een vraag voordat niet-opgeslagen wijzigingen verdwijnen.
+> • Duidelijke limieten: als je facturen op zijn, zie je dat voordat je een nieuwe invult, en wanneer je limiet weer start.
+> • Overstappen van Starter naar Pro gaat nu direct in, en de app wacht tot je nieuwe abonnement actief is.
+> • Beheer je abonnement (jaarlijks, opzeggen) vanuit Instellingen.
+> • Veel kleine verbeteringen.
 
 ### Changes (internal)
+- **Invoice limit case (2026-12-22), I37–I40** (API handoff `invoicor_api/docs/IOS_HANDOFF.md`):
+  - `APIError.limitReached(message, usage:)`: only a refusal with `usage` is the invoice limit; item/template refusals stay a plain message.
+  - `UsageInfo` limit logic in `Models.swift` (`isAtLimit`, `isOverLimit`, `statusLine`, `limitTitle`, `limitMessage`, reset on the 1st in Europe/Amsterdam; Free never resets). Numbers only from `usage`.
+  - New `Screens/Paywall/InvoiceLimitSheet.swift` replaces the paywall in `CreateInvoiceScreen` (on Preview & Save and Save Draft, plus a banner at the top of the form); the form keeps its input.
+  - `PaywallScreen` decides its screen once: Free → plan choice ("outgrown Free" only at the limit), Starter → Pro, Pro → "You're on Pro". `onPurchased` callback.
+  - I38: `AuthManager.activatePurchase` (sync + `/me` until it shows the plan, max 15 s); `DirectPaywallView` shows "Activating your plan…", GoMarketMe sync runs after. Onboarding paywall uses it in the background.
+  - I39: `syncSubscriptionFromRevenueCat` sends the highest active plan (`AuthManager.highestPlan`).
+  - I40: Home and Settings use `statusLine()`. Settings: Free → plans, Starter → Pro, Pro → nothing; "Manage subscription" (`manageSubscriptionsSheet`, then sync + `/me`); paywall full screen.
+  - I37: `Products.storekit` plan levels 1 pro_yearly, 2 pro_monthly, 3 starter_yearly, 4 starter_monthly.
 - **I24:** after the business wizard, the user goes straight to the invoice form.
-  - The trial paywall now appears once, after the first saved invoice, and never for paying users. It's controlled by `AppConfig.onboardingPaywallPosition`.
+  - The trial paywall appears once, after the first saved invoice, and never for paying users. It's controlled by `AppConfig.onboardingPaywallPosition`.
   - The empty dashboard gets a "Create your first invoice" card.
-  - _Status: built, not yet tested._
 
-### Planned as 1.7.0 (branch `feature/dynamic-onboarding`, not in 1.6.7)
-**What's New (draft)**
-> New businesses get invoices in their own language: Dutch for the Netherlands, German for Germany, and so on.
-> Amounts now look the way you write them: "€ 45,50" in the Netherlands, and you can type prices with a comma.
-> A new, shorter start: tell us what kind of work you do and we set up your first invoice for you. A fresh look: a new animated start screen and a cleaner, calmer design throughout. Typing is smoother too: the keyboard only shows up when you need it, closes when you scroll, and never makes you lose what you typed.
-
-**Changes (internal)**
 - The onboarding is now drawn from the API (`GET /accounts/onboarding/flow/`). Steps, texts and order are edited in Django admin; the app shows one page per step. The old static 2-page onboarding is removed.
 - Built-in copy of config v1 is used when the API has no usable onboarding (offline, 404, timeout). Debug builds always use it unless `AppConfig.useLocalAPI` is on, so test runs don't count in the funnel.
 - Layout adapts to the content (big cards / list / 2-column grid). Single choice moves on by itself; segmented progress with "Step x of y"; swipe back and forward.
@@ -103,7 +130,7 @@ When you ship:
     - F-16: the Pro icon shows (`bolt.fill`), and the tier texts are aligned.
     - F-17: the feedback chip is blue.
     - F-18: stronger status pills.
-- _Status: build steps 1–3 and 5 done, not yet tested against the local API. Don't ship until `/onboarding/events/` is live._
+- _Status at release: production `/flow/` answers 404 until Gin activates the onboarding in Django admin, so the built-in copy is used. `/onboarding/events/` isn't built yet (phase 3), so event batches are dropped; the same events go to PostHog. Final simulator test: the new-user path passed; the main screens and dark mode weren't re-tested._
 
 ### Notes for App Review (only if needed)
 - None yet.

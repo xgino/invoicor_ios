@@ -34,6 +34,15 @@ struct CreateInvoiceScreen: View {
 
     private var sourceInvoice: Invoice? { editInvoice ?? duplicateFrom }
 
+    struct LimitHit: Identifiable {
+        let id = UUID()
+        let usage: UsageInfo
+        var apiMessage: String? = nil
+    }
+
+    /// New invoices only (create and duplicate); editing doesn't count against the limit.
+    private var limitBlocksForm: Bool { mode != .edit && auth.usage?.isAtLimit == true }
+
     private enum FormMode {
         case create, edit, duplicate
         var title: String {
@@ -94,7 +103,9 @@ struct CreateInvoiceScreen: View {
     @State private var errorMessage = ""
     @State private var savedInvoiceId: String? = nil
     @State private var showPreview = false
-    @State private var showPaywall = false
+    /// The invoice limit was hit: shows InvoiceLimitSheet on top of the form (the form stays filled in).
+    @State private var limitHit: LimitHit? = nil
+    var auth = AuthManager.shared
     @State private var needsBusinessProfile = false
     @State private var showBusinessProfile = false
 
@@ -153,6 +164,11 @@ struct CreateInvoiceScreen: View {
                     ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 24) {
+                            // Say it before anyone fills in the form for nothing.
+                            if limitBlocksForm, let usage = auth.usage {
+                                limitBanner(usage)
+                            }
+
                             if mode == .edit, let inv = editInvoice {
                                 modeIndicator(icon: "pencil.circle", text: "Editing \(inv.invoiceNumber)", color: Theme.Colors.brand)
                             } else if mode == .duplicate, let inv = duplicateFrom {
@@ -235,7 +251,10 @@ struct CreateInvoiceScreen: View {
             } message: {
                 Text("Your changes haven't been saved.")
             }
-            .task { await loadFormData() }
+            .task {
+                await loadFormData()
+                if mode != .edit { await auth.refreshMe() }   // fresh numbers for the limit banner
+            }
             .sheet(isPresented: $showClientPicker) {
                 ClientPickerSheet(clients: $clients, selected: $selectedClient)
             }
@@ -256,13 +275,57 @@ struct CreateInvoiceScreen: View {
                     isPresented = false
                 }
             }
-            .fullScreenCover(isPresented: $showPaywall) { PaywallScreen() }
+            .sheet(item: $limitHit) { hit in
+                InvoiceLimitSheet(usage: hit.usage, apiMessage: hit.apiMessage)
+            }
             .fullScreenCover(isPresented: $showBusinessProfile, onDismiss: {
                 Task { await loadFormData() }
             }) {
                 NavigationStack { BusinessProfileScreen() }
             }
         }
+    }
+
+    // MARK: - Limit Banner
+
+    private func limitBanner(_ usage: UsageInfo) -> some View {
+        Button { limitHit = LimitHit(usage: usage) } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .foregroundStyle(Theme.Colors.warning)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(usage.limitTitle).appText(.bodyStrong)
+                    Text(usage.limitKind == .lifetime ? "Pick a plan to save this invoice." : usage.limitMessage())
+                        .appText(.detail)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.Colors.textTertiary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.Colors.warning.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.s, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// A refusal from the API. The invoice limit (with usage) opens the limit sheet; item and
+    /// template refusals use the same code without usage and stay a plain message.
+    private func handleSaveError(_ error: Error) {
+        isSaving = false
+        if case .limitReached(let msg, let usage) = error as? APIError {
+            if let usage {
+                limitHit = LimitHit(usage: usage, apiMessage: msg)
+                Task { await auth.refreshMe() }   // Home and the banner show the same numbers
+            } else {
+                errorMessage = msg
+            }
+            return
+        }
+        errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
     }
 
     // MARK: - Mode Indicator
@@ -648,14 +711,8 @@ struct CreateInvoiceScreen: View {
                 }
                 // U25/I31: the notification prompt now comes after the first successful share
                 // (InvoiceDetailScreen), not on top of the preview.
-            } catch let error as APIError {
-                if case .limitReached = error {
-                    await MainActor.run { isSaving = false; showPaywall = true }
-                } else {
-                    await MainActor.run { errorMessage = error.errorDescription ?? "Failed to save"; isSaving = false }
-                }
             } catch {
-                await MainActor.run { errorMessage = error.localizedDescription; isSaving = false }
+                await MainActor.run { handleSaveError(error) }
             }
         }
     }
@@ -669,9 +726,7 @@ struct CreateInvoiceScreen: View {
                     Invoice.self, method: "POST", path: "/invoices/", body: buildBody())
                 await MainActor.run { isSaving = false; isPresented = false }
             } catch {
-                await MainActor.run {
-                    errorMessage = (error as? APIError)?.errorDescription ?? "Failed to save"; isSaving = false
-                }
+                await MainActor.run { handleSaveError(error) }
             }
         }
     }

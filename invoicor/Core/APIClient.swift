@@ -18,7 +18,9 @@ import Foundation
 /// Conform to `LocalizedError` so `.localizedDescription` works in UI.
 enum APIError: LocalizedError, Sendable {
     case unauthorized
-    case limitReached(String)
+    /// 403 LIMIT_REACHED. `usage` is only there for the invoice limit; item and template
+    /// refusals use the same code without it, so they must not look like an invoice limit.
+    case limitReached(String, usage: UsageInfo?)
     case locked(String)
     case badRequest(String)
     case validationError([String: [String]])
@@ -30,7 +32,7 @@ enum APIError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .unauthorized:              return "Session expired. Please log in again."
-        case .limitReached(let msg):     return msg
+        case .limitReached(let msg, _):  return msg
         case .locked(let msg):           return msg
         case .badRequest(let msg):       return msg
         case .validationError(let errs): return errs.values.flatMap { $0 }.joined(separator: "\n")
@@ -419,7 +421,7 @@ final class APIClient: Sendable {
         case 400:  throw APIError.badRequest(msg)
         case 401:  throw APIError.unauthorized
         case 403:
-            if standardError?.code == "LIMIT_REACHED" { throw APIError.limitReached(msg) }
+            if standardError?.code == "LIMIT_REACHED" { throw APIError.limitReached(msg, usage: standardError?.usage) }
             if standardError?.code == "LOCKED"        { throw APIError.locked(msg) }
             throw APIError.badRequest(msg)
         case 404:  throw APIError.notFound

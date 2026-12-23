@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var showDeleteConfirm = false
     @State private var showFinalDeleteConfirm = false
     @State private var showPaywall = false
+    @State private var showManageSubscription = false
     @State private var showInvoiceSettings = false
     @State private var showRedeemSheet = false // Controls the native internal redeem UI
     @State private var copiedCode = false // NEW: Visual feedback for copy
@@ -74,7 +75,17 @@ struct SettingsScreen: View {
         } message: {
             Text("Last chance. All your data will be gone forever.")
         }
-        .sheet(isPresented: $showPaywall) { PaywallScreen() }
+        // Free: plan choice. Starter: straight to Pro. Pro has no plan choice (the row isn't tappable).
+        .fullScreenCover(isPresented: $showPaywall) { PaywallScreen(tier: auth.upgradeTier) }
+        // Apple's own screen: switch to yearly, change plan, cancel. Afterwards the plan may differ.
+        .manageSubscriptionsSheet(isPresented: $showManageSubscription)
+        .onChange(of: showManageSubscription) { _, isOpen in
+            guard !isOpen else { return }
+            Task {
+                await auth.syncSubscriptionFromRevenueCat()
+                await auth.refreshMe()
+            }
+        }
         .sheet(isPresented: $showInvoiceSettings) { InvoiceNumberSheet() }
     }
 
@@ -165,26 +176,38 @@ struct SettingsScreen: View {
 
     private var subscriptionSection: some View {
         group(title: "SUBSCRIPTION") {
-            Button { showPaywall = true } label: {
+            Button { if canUpgrade { showPaywall = true } } label: {
                 HStack(spacing: 12) {
                     icon("crown.fill", color: Theme.Colors.brand)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(planName).appText(.body)
                         if let usage = auth.usage {
-                            Text(usageText(usage)).appText(.caption)
+                            // I40: same line as Home ("Limit reached · resets on 1 January").
+                            Text(usage.statusLine())
+                                .appText(.caption, color: usage.isAtLimit ? Theme.Colors.warning : nil)
+                                .multilineTextAlignment(.leading)
                         }
                     }
                     Spacer()
-                    if auth.currentUser?.tier == "free" {
-                        Text("Upgrade").appText(.label, color: Theme.Colors.onBrand).textCase(nil)
+                    if canUpgrade {
+                        Text(auth.isPaid ? "Upgrade to Pro" : "Upgrade")
+                            .appText(.label, color: Theme.Colors.onBrand).textCase(nil)
+                            .lineLimit(1).fixedSize()
                             .padding(.horizontal, 10).padding(.vertical, 4)
                             .background(Theme.Colors.brand).clipShape(Capsule())
-                    } else {
-                        chevron
                     }
                 }
             }
+            // Pro: nothing to choose, so the row does nothing (no chevron, no button).
             .padding(.horizontal, 12).padding(.vertical, 10)
+
+            if auth.isPaid {
+                Divider().padding(.leading, 52)
+                Button { showManageSubscription = true } label: {
+                    row(icon: "creditcard.fill", color: Theme.Colors.brand, title: "Manage subscription",
+                        subtitle: "Switch to yearly or cancel")
+                }
+            }
             
             Divider().padding(.leading, 52)
             
@@ -335,10 +358,8 @@ struct SettingsScreen: View {
         }
     }
 
-    private func usageText(_ usage: UsageInfo) -> String {
-        if let l = usage.invoicesLifetimeLimit { return "\(usage.invoicesTotal) of \(l) free invoices used" }
-        return "\(usage.invoicesThisMonth) invoices this month"
-    }
+    /// Free can pick a plan, Starter can go to Pro, Pro (and Business) has nothing above it.
+    private var canUpgrade: Bool { !auth.isPaid || auth.upgradeTier != nil }
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"

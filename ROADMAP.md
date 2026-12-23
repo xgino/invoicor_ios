@@ -111,6 +111,17 @@ Decisions: English first, tap-only (no keyboard), no time promises, business typ
 - [ ] Django shows every `step_viewed` (right index and count, including `.sub`), every answer, and the session linked to the user
 - [ ] Unknown step type → skipped, onboarding still finishes
 
+### Invoice limit case (2026-12-22, in 1.7.0)
+A Starter user at 10/10 got "You've outgrown Free" and didn't know why he was blocked. Starter → Pro then waited for his renewal (plan levels in the wrong order).
+- [x] Limit sheet that says what happened: Free "used your 3 free invoices" → plans; Starter "all 10 this month, resets on 1 January" → Upgrade to Pro; Pro message only. Numbers from `usage`, date in Amsterdam time. Form keeps its input; banner at the top of the form when already blocked.
+- [x] Plan choice never says "outgrown Free" to a paying user and never offers their own plan; Settings: Free → plans, Starter → Pro, Pro → nothing; "Manage subscription" row (Apple's screen, sync + `/me` afterwards)
+- [x] I38 After purchase/restore: "Activating your plan…", sync + `/me` until it shows the plan (max 15 s), GoMarketMe after
+- [x] I39 Sync sends the highest active plan
+- [x] I40 "Limit reached · resets on 1 <month>" / "All 3 free invoices used" on Home and in Settings
+- [x] I37 `Products.storekit` in the App Store Connect order (1 pro_yearly … 4 starter_monthly)
+- [ ] 1.7.1: warning before the limit (≤ 2 left), "Pro starts on <date>" from StoreKit `renewalInfo.autoRenewPreference`, refresh `/me` when the app returns to the foreground
+- [ ] 1.7.1: email login doesn't call `verifyBusinessProfile()`, so after a fresh install an existing user is sent to the business wizard again (also in 1.6.6)
+
 ---
 
 ## 💡 Ideas / Backlog (P2, after 1.7.0)

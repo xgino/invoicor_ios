@@ -197,9 +197,11 @@ private struct OnboardingPaywallFlow: View {
                         OnboardingManager.shared.trackPaywall(.paywallViewed)
                         OnboardingManager.shared.trackPaywall(.paywallCloseVisible)
                     }
-                    .onPurchaseCompleted { _ in
+                    .onPurchaseCompleted { customerInfo in
                         OnboardingManager.shared.trackPaywall(.trialStarted)
-                        Task { await AuthManager.shared.refreshMe() }
+                        // I38: sync, then reload /me until it shows the plan (in the background:
+                        // a new user still has free invoices, so nothing waits on it).
+                        Task { _ = await AuthManager.shared.activatePurchase(customerInfo) }
                         onFinish()
                     }
                     .onPurchaseFailure { _ in
@@ -208,8 +210,8 @@ private struct OnboardingPaywallFlow: View {
                     .onRestoreStarted {
                         OnboardingManager.shared.trackPaywall(.restoreTapped)
                     }
-                    .onRestoreCompleted { _ in
-                        Task { await AuthManager.shared.refreshMe() }
+                    .onRestoreCompleted { customerInfo in
+                        Task { _ = await AuthManager.shared.activatePurchase(customerInfo) }
                         onFinish()
                     }
                     .overlay(alignment: .topTrailing) {

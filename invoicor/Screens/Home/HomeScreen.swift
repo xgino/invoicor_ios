@@ -396,7 +396,9 @@ struct HomeScreen: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(greetingText).appText(.detail)
             if let usage = auth.usage {
-                Text(usageLabel(usage)).appText(.caption, color: Theme.Colors.textTertiary)
+                // I40: at the limit, say so and when it ends (Free: never resets).
+                Text(usage.statusLine())
+                    .appText(.caption, color: usage.isAtLimit ? Theme.Colors.warning : Theme.Colors.textTertiary)
             }
         }
     }
@@ -406,12 +408,6 @@ struct HomeScreen: View {
         if hour < 12 { return "Good morning" }
         if hour < 18 { return "Good afternoon" }
         return "Good evening"
-    }
-
-    private func usageLabel(_ usage: UsageInfo) -> String {
-        if let l = usage.invoicesLifetimeLimit { return "\(usage.invoicesTotal)/\(l) free invoices" }
-        if let m = usage.invoicesMonthlyLimit { return "\(usage.invoicesThisMonth)/\(m) this month" }
-        return "\(usage.invoicesThisMonth) invoices this month"
     }
 
     // MARK: - Filter Bar

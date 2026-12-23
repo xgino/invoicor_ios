@@ -50,7 +50,7 @@
           ],
           "displayPrice" : "7.99",
           "familyShareable" : false,
-          "groupNumber" : 3,
+          "groupNumber" : 2,
           "internalID" : "6761844046",
           "introductoryOffer" : null,
           "localizations" : [
@@ -78,7 +78,7 @@
           ],
           "displayPrice" : "79.99",
           "familyShareable" : false,
-          "groupNumber" : 4,
+          "groupNumber" : 1,
           "internalID" : "6761843007",
           "introductoryOffer" : null,
           "localizations" : [
@@ -106,7 +106,7 @@
           ],
           "displayPrice" : "4.99",
           "familyShareable" : false,
-          "groupNumber" : 1,
+          "groupNumber" : 4,
           "internalID" : "6761843536",
           "introductoryOffer" : null,
           "localizations" : [
@@ -134,7 +134,7 @@
           ],
           "displayPrice" : "49.99",
           "familyShareable" : false,
-          "groupNumber" : 2,
+          "groupNumber" : 3,
           "internalID" : "6761843543",
           "introductoryOffer" : null,
           "localizations" : [

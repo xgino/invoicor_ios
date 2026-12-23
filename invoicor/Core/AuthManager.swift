@@ -245,27 +245,11 @@ final class AuthManager {
         do {
             let customerInfo = try await Purchases.shared.customerInfo()
             
-            // Check all active subscriptions
-            let activeProducts = customerInfo.activeSubscriptions
-            
-            guard let productId = activeProducts.first else {
+            // I39: with more than one active product, send the highest plan (pro before starter).
+            // activeSubscriptions is a Set, so `.first` was a random pick.
+            guard let (productId, newTier) = Self.highestPlan(in: customerInfo.activeSubscriptions) else {
                 #if DEBUG
-                print("⚠️ [RC Sync] No active subscriptions")
-                #endif
-                return
-            }
-            
-            // Map product to tier (same mapping as Django webhook)
-            let tierMap: [String: String] = [
-                "starter_monthly": "starter",
-                "starter_yearly": "starter",
-                "pro_monthly": "pro",
-                "pro_yearly": "pro",
-            ]
-            
-            guard let newTier = tierMap[productId] else {
-                #if DEBUG
-                print("⚠️ [RC Sync] Unknown product: \(productId)")
+                print("⚠️ [RC Sync] No active (known) subscriptions: \(customerInfo.activeSubscriptions)")
                 #endif
                 return
             }
@@ -289,6 +273,64 @@ final class AuthManager {
         }
     }
     
+    // MARK: - Plans
+
+    /// Product → plan, the same mapping as the Django webhook.
+    static let productTiers: [String: String] = [
+        "starter_monthly": "starter",
+        "starter_yearly": "starter",
+        "pro_monthly": "pro",
+        "pro_yearly": "pro",
+    ]
+
+    /// Plan order, lowest first (same as the API's TIER_ORDER).
+    static func tierLevel(_ tier: String?) -> Int {
+        ["free", "starter", "pro", "business"].firstIndex(of: tier ?? "free") ?? 0
+    }
+
+    /// The highest plan among active products, with its product id. Unknown products are ignored.
+    static func highestPlan(in activeProducts: Set<String>) -> (productId: String, tier: String)? {
+        activeProducts
+            .compactMap { id in productTiers[id].map { (productId: id, tier: $0) } }
+            .max { a, b in
+                tierLevel(a.tier) != tierLevel(b.tier)
+                    ? tierLevel(a.tier) < tierLevel(b.tier)
+                    : a.productId > b.productId   // stable pick between monthly/yearly of one plan
+            }
+    }
+
+    /// The plan above the user's, if we sell one (Starter → Pro). Free has a choice, Pro has none.
+    var upgradeTier: String? {
+        currentUser?.tier == "starter" ? "pro" : nil
+    }
+
+    // MARK: - After a purchase or restore (I38)
+
+    enum ActivationResult: Equatable {
+        case active          // /me shows the new plan
+        case nothingActive   // restore found no plan
+        case pending         // paid, but the API doesn't show it yet
+    }
+
+    /// Sync the purchase to the API and wait until /accounts/me/ shows it (max `timeout`), so a
+    /// quick Preview right after paying isn't refused again. `customerInfo` is the one from the
+    /// purchase/restore callback: its highest active plan is the plan we wait for.
+    func activatePurchase(_ customerInfo: CustomerInfo, timeout: Duration = .seconds(15)) async -> ActivationResult {
+        guard let target = Self.highestPlan(in: customerInfo.activeSubscriptions) else {
+            await refreshMe()
+            return .nothingActive
+        }
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while true {
+            await syncSubscriptionFromRevenueCat()
+            await refreshMe()
+            if Self.tierLevel(currentUser?.tier) >= Self.tierLevel(target.tier) { return .active }
+            if clock.now + .seconds(2) > deadline { return .pending }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
     // MARK: - Refresh User Data
 
     /// Re-fetch /me after profile updates, invoice creation, purchases, etc.

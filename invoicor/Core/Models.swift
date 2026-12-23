@@ -171,6 +171,108 @@ struct UsageInfo: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - Invoice limit (I40, limit case 2026-12-22)
+// Everything about "how many invoices are left" in one place, so Home, Settings, the invoice
+// form and the limit sheet say the same thing. Numbers always come from `usage`, never from the
+// plan name: the API can give a user a higher limit than their plan (temporary limits).
+//   - Free: a lifetime limit (invoices_lifetime_limit). It never resets.
+//   - Paid: a monthly limit (invoices_monthly_limit). Resets on the 1st, Amsterdam time.
+//   - Business: no limit (both nil).
+
+extension UsageInfo {
+    enum LimitKind: Equatable { case lifetime, monthly }
+
+    /// Which limit applies. The lifetime limit wins, like the API checks it first.
+    var limitKind: LimitKind? {
+        if invoicesLifetimeLimit != nil { return .lifetime }
+        if invoicesMonthlyLimit != nil { return .monthly }
+        return nil
+    }
+
+    /// Invoices counted against the limit that applies.
+    var used: Int { limitKind == .lifetime ? invoicesTotal : invoicesThisMonth }
+
+    /// The limit that applies; nil = unlimited.
+    var limit: Int? { limitKind == .lifetime ? invoicesLifetimeLimit : invoicesMonthlyLimit }
+
+    /// No new invoice can be made (at or over the limit).
+    var isAtLimit: Bool {
+        guard let limit else { return false }
+        return used >= limit
+    }
+
+    /// More invoices than the limit, e.g. 30/10 after a downgrade.
+    var isOverLimit: Bool {
+        guard let limit else { return false }
+        return used > limit
+    }
+
+    /// The moment the monthly count starts again: midnight on the 1st of next month in Amsterdam
+    /// (the API counts in Amsterdam time, not the phone's time zone).
+    static func monthlyResetDate(after now: Date = Date()) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Europe/Amsterdam") ?? .current
+        let startOfMonth = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
+        return cal.date(byAdding: .month, value: 1, to: startOfMonth) ?? now
+    }
+
+    /// "1 January": the day as Amsterdam sees it, in the app's language (English).
+    static func resetDayText(after now: Date = Date()) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = TimeZone(identifier: "Europe/Amsterdam")
+        f.dateFormat = "d\u{00A0}MMMM"   // no line break between "1" and "January"
+        return f.string(from: monthlyResetDate(after: now))
+    }
+
+    /// One short line for Home and Settings. At the limit: what happened and when it ends.
+    func statusLine(now: Date = Date()) -> String {
+        switch limitKind {
+        case .lifetime:
+            let limit = invoicesLifetimeLimit ?? 0
+            if isAtLimit { return "All \(limit) free invoices used" }
+            return "\(invoicesTotal)/\(limit) free invoices"
+        case .monthly:
+            let limit = invoicesMonthlyLimit ?? 0
+            if isAtLimit { return "Limit reached · resets on \(Self.resetDayText(after: now))" }
+            return "\(invoicesThisMonth)/\(limit) this month"
+        case nil:
+            return "\(invoicesThisMonth) invoices this month"
+        }
+    }
+
+    /// Title of the limit sheet.
+    var limitTitle: String {
+        let limit = self.limit ?? 0
+        switch limitKind {
+        case .lifetime:
+            return isOverLimit ? "You've made \(used) invoices" : "You've used your \(limit) free invoices"
+        case .monthly:
+            return isOverLimit ? "You've made \(used) invoices this month" : "You've used all \(limit) invoices this month"
+        case nil:
+            return "Invoice limit reached"
+        }
+    }
+
+    /// Explanation under the title. Free never resets, so no date there.
+    func limitMessage(now: Date = Date()) -> String {
+        let limit = self.limit ?? 0
+        switch limitKind {
+        case .lifetime:
+            return isOverLimit
+                ? "The free plan includes \(limit). Pick a plan to keep sending invoices."
+                : "Pick a plan to keep sending invoices."
+        case .monthly:
+            let day = Self.resetDayText(after: now)
+            return isOverLimit
+                ? "That's more than the \(limit) in your current plan, so new invoices are paused until your limit resets on \(day)."
+                : "Your limit resets on \(day)."
+        case nil:
+            return ""
+        }
+    }
+}
+
 struct LimitsInfo: Codable, Equatable, Sendable {
     let invoicesPerMonth: Int?
     let invoicesLifetime: Int?
@@ -473,4 +575,6 @@ struct APIErrorResponse: Codable, Sendable {
     let error: String?
     let code: String?
     let upgradeRequired: Bool?
+    /// Only on the invoice-limit refusal (LIMIT_REACHED for items/templates has none).
+    let usage: UsageInfo?
 }
