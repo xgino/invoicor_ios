@@ -169,7 +169,7 @@ Includes the unreleased 1.6.7 work (I24).
     - F-16: the Pro icon shows (`bolt.fill`), and the tier texts are aligned.
     - F-17: the feedback chip is blue.
     - F-18: stronger status pills.
-- _Status at release: production `/flow/` answers 404 until Gin activates the onboarding in Django admin, so the built-in copy is used. `/onboarding/events/` isn't built yet (phase 3), so event batches are dropped; the same events go to PostHog. Final simulator test: the new-user path passed; the main screens and dark mode weren't re-tested._
+- _Status at release: production `/flow/` answers 404 until Gin activates the onboarding in Django admin, so the built-in copy is used. `/onboarding/events/` isn't built yet (phase 3), so event batches are dropped; the same events go to PostHog. Release check 2026-12-23 (simulator, iOS 27.0, local API): update from 1.6.6, log out/in, new customer, limits and upgrade path, iPad share all passed; dark mode on the main screens, iOS 17.6 and a real purchase not re-tested._
 
 ### Notes for App Review (only if needed)
 - None yet.

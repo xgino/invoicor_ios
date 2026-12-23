@@ -127,8 +127,10 @@ A Starter user at 10/10 got "You've outgrown Free" and didn't know why he was bl
 - [x] Paywall: `.onRequestedDismissal`, wait for the plan bought, hard 15 s stop (also when a request hangs)
 - [x] iPad: share sheet popover anchor (N6)
 - [x] Trial offer after the first invoice closes when the offering can't load
-- [ ] Simulator rerun of the update test (1.6.6 → 1.7.0), log out/in, new customer, main screens light/dark, limits, onboarding active/404/slow — on iPhone, iPad and the oldest iOS available (blocked by tooling on 2026-12-23)
-- [ ] iOS 17.6 runtime: not installed (oldest here is 26.3), so the minimum version is untested
+- [x] Simulator, iOS 27.0, local API, signed builds (2026-12-23): update 1.6.6 → 1.7.0 keeps login, invoice, client and every business detail; log out/in goes straight to Home; new customer (API onboarding, register, setup, first invoice, share); limits + Upgrade to Pro opens the Pro paywall and returns to the filled-in form; Free "See plans"; iPad share popover, no crash. After-payment wait with fake server answers (at once / after 5 s / never / hanging request).
+- [ ] Not re-run: main screens in dark mode, onboarding 404/slow in the app (API side checked), iOS 17.6 (runtime not installed; oldest here 26.3), a real purchase (TestFlight on Gin's iPhone)
+- [ ] 1.7.1: "seen the trial offer" is stored per device, not per account, so a second account on the same phone never sees it (same in 1.6.6)
+- [ ] 1.7.1: the API onboarding's result page promises "example items", but the first invoice has none (prefill dropped). Change the text in Django admin before activating the onboarding.
 - [ ] Amount input: "1.250" (NL/DE/DK) and "1,250" (US/GB) are read as 1.25 (1000× too small) when pasted or typed on a hardware keyboard; the on-screen decimal pad can't produce it. Same in 1.6.6.
 
 ---
